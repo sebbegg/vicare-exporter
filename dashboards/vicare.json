@@ -1090,7 +1090,9 @@
           },
           "expr": "${prefix}heating_circuits_heating_curve_slope{installation_id=~\"$installation\"}",
           "legendFormat": "circuit {{circuits_id}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -1147,7 +1149,9 @@
           },
           "expr": "${prefix}heating_circuits_heating_curve_shift{installation_id=~\"$installation\"}",
           "legendFormat": "circuit {{circuits_id}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -1204,7 +1208,9 @@
           },
           "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(${prefix}heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() ${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})",
           "legendFormat": "circuit {{circuits_id}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -1261,7 +1267,9 @@
           },
           "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(${prefix}heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() ${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (${prefix}heating_circuits_heating_curve_shift{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (${prefix}heating_circuits_heating_curve_slope{installation_id=~\"$installation\"}) * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(${prefix}heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() ${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (${prefix}heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) * (1.4347 - 0.021 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(${prefix}heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() ${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (${prefix}heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) + 0.0002479 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(${prefix}heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(${prefix}heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() ${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (${prefix}heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) ^ 2)",
           "legendFormat": "circuit {{circuits_id}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -1299,7 +1307,7 @@
     {
       "type": "timeseries",
       "title": "Supply temperature: measured vs. heating curve",
-      "description": "Measured supply temperature next to the one the heating curve asks for. If rooms stay too cold or too warm, adjust slope or shift.",
+      "description": "Measured supply temperature next to the one the heating curve asks for; the curve has gaps while no heating program is active. If rooms stay too cold or too warm, adjust slope or shift.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1347,7 +1355,7 @@
             "lineWidth": 2,
             "fillOpacity": 0,
             "showPoints": "never",
-            "spanNulls": true,
+            "spanNulls": false,
             "lineInterpolation": "stepAfter"
           },
           "decimals": 1
