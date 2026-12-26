@@ -545,7 +545,7 @@
     {
       "type": "stat",
       "title": "Open windows",
-      "description": "Rooms whose window sensor reports open (vicare_rooms_sensors_window_openState_value).",
+      "description": "Rooms whose window is reported open (vicare_rooms_sensors_window_openState_value, or vicare_rooms_sensors_openWindow_value where the gateway only has that one).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -562,7 +562,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}) or vector(0)",
+          "expr": "sum(max by (installation_id, gateway_id, device_id, rooms_id) (vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"} or vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"})) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
@@ -829,7 +829,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (room) (label_replace(label_replace(vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace(vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
+          "expr": "max by (installation_id, gateway_id, device_id, rooms_id, room) (label_replace(label_replace(vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace(vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
           "legendFormat": "{{room}}",
           "refId": "A"
         }
@@ -1319,7 +1319,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (circuits_id, value) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) > 0",
           "legendFormat": "program: {{value}} (circuit {{circuits_id}})",
           "refId": "A"
         },
@@ -1328,7 +1328,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (circuits_id, value) (vicare_heating_circuits_operating_modes_active_value{installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (vicare_heating_circuits_operating_modes_active_value{installation_id=~\"$installation\"}) > 0",
           "legendFormat": "mode: {{value}} (circuit {{circuits_id}})",
           "refId": "B"
         }
