@@ -45,8 +45,10 @@ Publishing the draft creates the `v*` tag, and the `release` workflow then build
 
 ## Development
 
+The project uses [uv](https://docs.astral.sh/uv/):
+
 ```sh
-poetry install
-poetry run pre-commit run --all-files
-poetry run pytest
+uv sync
+uv run pre-commit run --all-files
+uv run pytest
 ```
