@@ -30,10 +30,9 @@ login. If `vicare_up` is `0` and the log shows `Fetching metrics failed: PyViCar
 
 ## Kubernetes
 
-A Helm chart, `prometheus-vicare-exporter`, is proposed for the
-[prometheus-community Helm charts](https://github.com/prometheus-community/helm-charts) in
-[prometheus-community/helm-charts#7788](https://github.com/prometheus-community/helm-charts/pull/7788). Once it is
-merged, install it with:
+The [prometheus-community Helm charts](https://github.com/prometheus-community/helm-charts) include a chart,
+[`prometheus-vicare-exporter`](https://github.com/prometheus-community/helm-charts/tree/main/charts/prometheus-vicare-exporter).
+Install it with:
 
 ```sh
 kubectl create secret generic vicare \
