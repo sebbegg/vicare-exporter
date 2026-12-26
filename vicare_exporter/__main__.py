@@ -9,9 +9,11 @@ from prometheus_client import REGISTRY, start_http_server
 from PyViCare.PyViCare import PyViCare
 
 from vicare_exporter import LOGGER, ViCareCollector
+from vicare_exporter.metrics import parse_name_mapping
 
 if __name__ == "__main__":
-    dotenv.load_dotenv()
+    # .env from the working directory (or a parent), not from the code directory
+    dotenv.load_dotenv(dotenv.find_dotenv(usecwd=True))
 
     logging.basicConfig(
         format="%(asctime)s :: %(levelname)s :: %(name)s :: %(message)s",
@@ -25,6 +27,8 @@ if __name__ == "__main__":
     interval = int(os.getenv("VICARE_POLL_INTERVAL", "120"))
     log_level = os.getenv("VICARE_LOGLEVEL", "INFO")
     ignore_devices = os.getenv("VICARE_IGNORE_DEVICE_IDS", "gateway").split(",")
+    device_names = parse_name_mapping(os.getenv("VICARE_DEVICE_NAMES"))
+    room_names = parse_name_mapping(os.getenv("VICARE_ROOM_NAMES"))
 
     LOGGER.setLevel(log_level)
 
@@ -34,11 +38,15 @@ if __name__ == "__main__":
         username=username,
         password=os.environ["VICARE_PASSWORD"],
         client_id=client_id,
-        token_file=".vicare_token",
+        token_file=os.getenv("VICARE_TOKEN_FILE", ".vicare_token"),
     )
 
     vicare_collector = ViCareCollector(
-        vicare, ignore_devices, min_fetch_interval_seconds=interval
+        vicare,
+        ignore_devices,
+        min_fetch_interval_seconds=interval,
+        device_names=device_names,
+        room_names=room_names,
     )
     LOGGER.info(f"Start serving metrics on port {metrics_port}")
     LOGGER.info(f"Polling vicare features for user {username} every {interval} seconds")

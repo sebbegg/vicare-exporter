@@ -3,12 +3,21 @@ import logging
 import sys
 import typing
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import create_autospec
 
 import pytest
 from prometheus_client.exposition import generate_latest
 from prometheus_client.registry import CollectorRegistry
+from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
+from PyViCare.PyViCareService import ViCareDeviceAccessor, ViCareService
 
-from vicare_exporter.metrics import LOGGER, ViCareCollector, _extract_component_id
+from vicare_exporter.metrics import (
+    LOGGER,
+    ViCareCollector,
+    _extract_component_id,
+    parse_name_mapping,
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -124,3 +133,138 @@ def test_data(data_file: str):
 
     for metric_name, (feature, prop) in CHECKS.items():
         assert metric_values[metric_name] == _find_feature(feature, prop, test_data)
+
+
+def test_fetch_features_uses_device_accessor():
+    accessor = ViCareDeviceAccessor(123, "serial", "0")
+    ignored = ViCareDeviceAccessor(123, "serial", "1")
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.return_value = {"data": []}
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(accessor, service, "model", "online"),
+            PyViCareDeviceConfig(ignored, service, "model", "online"),
+        ]
+    )
+
+    collector = ViCareCollector(vicare=vicare, ignore_devices=["1"])
+
+    assert collector._fetch_features() == {"123": {"data": []}}
+    service.fetch_all_features.assert_called_once_with(accessor)
+
+
+def test_fetch_features_keeps_all_devices_of_an_installation():
+    boiler = ViCareDeviceAccessor(123, "serial", "0")
+    trv = ViCareDeviceAccessor(123, "serial", "zigbee-1")
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.side_effect = lambda accessor: {
+        "data": [{"feature": "f", "deviceId": accessor.device_id}]
+    }
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(boiler, service, "model", "online"),
+            PyViCareDeviceConfig(trv, service, "model", "online"),
+        ]
+    )
+
+    collector = ViCareCollector(vicare=vicare, ignore_devices=[])
+
+    assert collector._fetch_features() == {
+        "123": {
+            "data": [
+                {"feature": "f", "deviceId": "0"},
+                {"feature": "f", "deviceId": "zigbee-1"},
+            ]
+        }
+    }
+
+
+def test_devices_with_the_same_feature_share_one_metric_family():
+    def trv(device_id, temperature):
+        return {
+            "feature": "trv.temperature",
+            "gatewayId": "gw",
+            "deviceId": device_id,
+            "properties": {"value": {"value": temperature, "unit": "celsius"}},
+        }
+
+    collector = ViCareCollector(vicare=None, ignore_devices=[])
+    collector._fetch_features = lambda: {
+        "1": {"data": [trv("zigbee-1", 20.5), trv("zigbee-2", 21.0)]}
+    }
+    registry = CollectorRegistry()
+    registry.register(collector)
+
+    lines = generate_latest(registry).decode().splitlines()
+
+    assert lines.count("# TYPE trv_temperature_value_celsius gauge") == 1
+    samples = [line for line in lines if line.startswith("trv_temperature")]
+    assert len(samples) == 2
+    assert any('device_id="zigbee-2"' in s and s.endswith(" 21.0") for s in samples)
+
+
+@pytest.mark.parametrize(
+    ["value", "expected"],
+    [
+        ("", {}),
+        (None, {}),
+        ("0=Living room", {"0": "Living room"}),
+        (
+            " 1 = Bedroom , zigbee-1=Kitchen radiator,, ",
+            {"1": "Bedroom", "zigbee-1": "Kitchen radiator"},
+        ),
+        ("RoomControl-1=Raum=Steuerung", {"RoomControl-1": "Raum=Steuerung"}),
+    ],
+)
+def test_parse_name_mapping(value, expected):
+    assert parse_name_mapping(value) == expected
+
+
+@pytest.mark.parametrize("value", ["Living room", "=Living room", "1="])
+def test_parse_name_mapping_rejects_invalid_entries(value):
+    with pytest.raises(ValueError, match="ID=Name"):
+        parse_name_mapping(value)
+
+
+def test_names_are_added_as_labels():
+    features = [
+        {
+            "feature": "trv.temperature",
+            "gatewayId": "gw",
+            "deviceId": "zigbee-1",
+            "properties": {"value": {"value": 20, "unit": "celsius"}},
+        },
+        {
+            "feature": "trv.temperature",
+            "gatewayId": "gw",
+            "deviceId": "zigbee-2",
+            "properties": {"value": {"value": 18, "unit": "celsius"}},
+        },
+        {
+            "feature": "rooms.1.sensors.temperature",
+            "gatewayId": "gw",
+            "deviceId": "RoomControl-1",
+            "properties": {"value": {"value": 17.5, "unit": "celsius"}},
+        },
+    ]
+    collector = ViCareCollector(
+        vicare=None,
+        ignore_devices=[],
+        device_names={"zigbee-1": "Kitchen radiator"},
+        room_names={"1": "Bedroom"},
+    )
+    collector._fetch_features = lambda: {"1": {"data": features}}
+
+    labels = {
+        (sample.name, sample.labels["device_id"]): sample.labels
+        for family in collector.collect()
+        for sample in family.samples
+    }
+
+    assert labels[("trv_temperature_value_celsius", "zigbee-1")]["device_name"] == (
+        "Kitchen radiator"
+    )
+    assert "device_name" not in labels[("trv_temperature_value_celsius", "zigbee-2")]
+    room = labels[("rooms_sensors_temperature_value_celsius", "RoomControl-1")]
+    assert room["room_name"] == "Bedroom"
+    assert room["rooms_id"] == "1"
