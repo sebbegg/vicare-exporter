@@ -38,6 +38,8 @@ if __name__ == "__main__":
     def login() -> PyViCare:
         vicare = PyViCare()
         vicare.setCacheDuration(0)
+        # one API call per gateway for all its devices instead of one per device
+        vicare.loadViaGateway()
         vicare.initWithCredentials(
             username=username,
             password=password,

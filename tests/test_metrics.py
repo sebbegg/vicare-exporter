@@ -11,6 +11,7 @@ from prometheus_client.exposition import generate_latest
 from prometheus_client.registry import CollectorRegistry
 from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
 from PyViCare.PyViCareService import ViCareDeviceAccessor, ViCareService
+from PyViCare.PyViCareServiceViaGateway import ViCareServiceViaGateway
 
 from vicare_exporter.metrics import (
     LOGGER,
@@ -455,3 +456,66 @@ def test_devices_stay_reported_down_when_all_fail():
 
     assert registry.get_sample_value("vicare_up") == 0
     assert registry.get_sample_value("vicare_device_up", labels) == 0
+
+
+def test_devices_of_a_gateway_are_fetched_with_one_call():
+    service = create_autospec(ViCareServiceViaGateway, instance=True)
+    service.fetch_all_features.return_value = {
+        "data": [
+            {"feature": "gateway.wifi"},
+            {"feature": "tcu.wifi", "deviceId": "gateway"},
+            {"feature": "heating.boiler", "deviceId": "0"},
+            {"feature": "trv.temperature", "deviceId": "zigbee-1"},
+        ]
+    }
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "gateway", "0", "zigbee-1"),
+        ignore_devices=["gateway"],
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial"}
+
+    assert collector.fetch_features() == {
+        "123": {
+            "data": [
+                {"feature": "heating.boiler", "deviceId": "0"},
+                {"feature": "trv.temperature", "deviceId": "zigbee-1"},
+            ]
+        }
+    }
+    assert service.fetch_all_features.call_count == 1
+    assert (
+        registry.get_sample_value(
+            "vicare_device_up", labels | {"device_id": "zigbee-1"}
+        )
+        == 1
+    )
+
+
+def test_gateway_features_without_device_id_belong_to_the_gateway():
+    service = create_autospec(ViCareServiceViaGateway, instance=True)
+    service.fetch_all_features.return_value = {
+        "data": [
+            {"feature": "gateway.wifi"},
+            {"feature": "heating.boiler", "deviceId": "0"},
+        ]
+    }
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "gateway", "0"), ignore_devices=["0"]
+    )
+
+    assert collector.fetch_features() == {
+        "123": {"data": [{"feature": "gateway.wifi"}]}
+    }
+
+
+def test_failed_gateway_call_reports_all_its_devices_down():
+    service = create_autospec(ViCareServiceViaGateway, instance=True)
+    service.fetch_all_features.side_effect = ConnectionError("gateway offline")
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "0", "zigbee-1"), ignore_devices=[]
+    )
+
+    assert _up(collector) == 0
+    assert service.fetch_all_features.call_count == 1

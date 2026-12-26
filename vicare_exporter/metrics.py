@@ -10,6 +10,8 @@ from prometheus_client.metrics_core import GaugeMetricFamily
 from prometheus_client.registry import Collector
 from prometheus_client.samples import Sample
 from PyViCare.PyViCare import PyViCare
+from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
+from PyViCare.PyViCareServiceViaGateway import ViCareServiceViaGateway
 
 LOGGER = logging.getLogger("vicare_exporter")
 
@@ -217,30 +219,65 @@ class ViCareCollector(Collector):
         # all devices of an installation share its id: merge their features
         data: dict[str, dict[str, Any]] = {}
         device_up: dict[tuple[str, str, str], bool] = {}
-        for device in self.vicare.devices:
-            if device.device_id in self.ignore_devices:
-                continue
-            installation_id = str(device.accessor.id)
-            key = (installation_id, device.accessor.serial, device.device_id)
+        devices = [
+            device
+            for device in self.vicare.devices
+            if device.device_id not in self.ignore_devices
+        ]
+        for call_devices in _group_by_api_call(devices):
+            first = call_devices[0]
+            keys = [
+                (str(d.accessor.id), d.accessor.serial, d.device_id)
+                for d in call_devices
+            ]
             try:
-                features = device.service.fetch_all_features(device.accessor)
+                features = first.service.fetch_all_features(first.accessor)
                 # PyViCare returns 4xx errors as JSON without raising
                 if "data" not in features:
                     raise ValueError(
                         f"{features.get('statusCode')} {features.get('message')}"
                     )
             except Exception as e:
-                # one broken device must not hide the others
+                # one broken device or gateway must not hide the others
                 LOGGER.error(
                     "Fetching device %s failed: %s: %s",
-                    device.device_id,
+                    ", ".join(d.device_id for d in call_devices),
                     type(e).__name__,
                     e,
                 )
                 LOGGER.debug("Fetching device failed", exc_info=True)
-                device_up[key] = False
+                device_up.update(dict.fromkeys(keys, False))
                 continue
-            device_up[key] = True
-            installation = data.setdefault(installation_id, {"data": []})
-            installation["data"].extend(features["data"])
+            device_up.update(dict.fromkeys(keys, True))
+            installation = data.setdefault(str(first.accessor.id), {"data": []})
+            if not _is_gateway_service(first):
+                installation["data"].extend(features["data"])
+            else:
+                # the gateway's own features come without deviceId
+                device_ids = {d.device_id for d in call_devices}
+                installation["data"].extend(
+                    f
+                    for f in features["data"]
+                    if f.get("deviceId", "gateway") in device_ids
+                )
         return data, device_up
+
+
+def _is_gateway_service(device: PyViCareDeviceConfig) -> bool:
+    return isinstance(device.service, ViCareServiceViaGateway)
+
+
+def _group_by_api_call(
+    devices: list[PyViCareDeviceConfig],
+) -> list[list[PyViCareDeviceConfig]]:
+    """Group devices whose features come from the same API call.
+
+    With PyViCare.loadViaGateway(), all devices of a gateway share one service
+    that returns the features of all of them in one call. Otherwise each
+    device has its own call.
+    """
+    calls: dict[int, list[PyViCareDeviceConfig]] = {}
+    for device in devices:
+        key = id(device.service) if _is_gateway_service(device) else id(device)
+        calls.setdefault(key, []).append(device)
+    return list(calls.values())
