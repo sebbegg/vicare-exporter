@@ -545,7 +545,7 @@
     {
       "type": "stat",
       "title": "Open windows",
-      "description": "Rooms whose window sensor reports open (rooms_sensors_window_openState_value).",
+      "description": "Rooms whose window sensor reports open (vicare_rooms_sensors_window_openState_value).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -618,7 +618,7 @@
     {
       "type": "timeseries",
       "title": "Room temperature",
-      "description": "Measured room temperature from the room control (rooms_sensors_temperature_value_celsius). Name rooms with VICARE_ROOM_NAMES.",
+      "description": "Measured room temperature from the room control (vicare_rooms_sensors_temperature_value_celsius). Name rooms with VICARE_ROOM_NAMES.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -675,7 +675,7 @@
     },
     {
       "type": "bargauge",
-      "title": "Room temperature vs. target",
+      "title": "Room temperature vs. normal target",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -891,7 +891,7 @@
     {
       "type": "timeseries",
       "title": "Thermostat target temperature",
-      "description": "Target temperature set on each radiator thermostat (trv_temperature_value_celsius). Name thermostats with VICARE_DEVICE_NAMES.",
+      "description": "Target temperature set on each radiator thermostat (vicare_trv_temperature_value_celsius). Name thermostats with VICARE_DEVICE_NAMES.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

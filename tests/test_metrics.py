@@ -269,9 +269,10 @@ def test_names_are_added_as_labels():
         if sample.name != "vicare_up"
     }
 
-    assert labels[("vicare_trv_temperature_value_celsius", "zigbee-1")][
-        "device_name"
-    ] == ("Kitchen radiator")
+    assert (
+        labels[("vicare_trv_temperature_value_celsius", "zigbee-1")]["device_name"]
+        == "Kitchen radiator"
+    )
     assert (
         "device_name"
         not in labels[("vicare_trv_temperature_value_celsius", "zigbee-2")]
@@ -643,3 +644,17 @@ def test_device_status_carries_the_mapped_device_name():
     assert (
         registry.get_sample_value("vicare_device_up", labels | {"device_id": "0"}) == 1
     )
+
+
+@pytest.mark.parametrize("data_file", data_paths, ids=[dp.stem for dp in data_paths])
+def test_every_metric_starts_with_the_prefix_once(data_file):
+    with open(data_file) as fp:
+        test_data = json.load(fp)
+    collector = ViCareCollector(vicare=None, ignore_devices=[])
+    collector.fetch_features = lambda: test_data
+
+    names = {family.name for family in collector.collect()}
+
+    assert "vicare_up" in names
+    assert all(name.startswith("vicare_") for name in names)
+    assert not any(name.startswith("vicare_vicare_") for name in names)

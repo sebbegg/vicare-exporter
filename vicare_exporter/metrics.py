@@ -120,13 +120,7 @@ class ViCareCollector(Collector):
                 "1 if the last fetch of the device's features succeeded, else 0",
             )
             for (installation_id, gateway_id, device_id), ok in device_up.items():
-                labels = {
-                    "installation_id": installation_id,
-                    "gateway_id": gateway_id,
-                    "device_id": device_id,
-                }
-                if device_name := self.device_names.get(device_id):
-                    labels["device_name"] = device_name
+                labels = self._device_labels(installation_id, gateway_id, device_id)
                 devices.samples.append(Sample(devices.name, labels, 1 if ok else 0))
             yield devices
         for installation_id, features in data.items():
@@ -140,6 +134,18 @@ class ViCareCollector(Collector):
                         families[(name, unit)] = family
                     family.samples.append(Sample(family.name, labels, value))
         yield from families.values()
+
+    def _device_labels(
+        self, installation_id: str, gateway_id: str, device_id: str
+    ) -> dict[str, str]:
+        labels = {
+            "installation_id": installation_id,
+            "gateway_id": gateway_id,
+            "device_id": device_id,
+        }
+        if device_name := self.device_names.get(device_id):
+            labels["device_name"] = device_name
+        return labels
 
     def _extract_feature_metrics(
         self, feature: dict, installation_id: str
@@ -156,15 +162,11 @@ class ViCareCollector(Collector):
             if property_name not in properties:
                 continue
 
-            labels = {
-                "gateway_id": feature["gatewayId"],
-                "device_id": _device_id(feature),
-                "installation_id": installation_id,
-            }
+            labels = self._device_labels(
+                installation_id, feature["gatewayId"], _device_id(feature)
+            )
             if component_label:
                 labels[component_label] = component_id
-            if device_name := self.device_names.get(labels["device_id"]):
-                labels["device_name"] = device_name
             if component_label == "rooms_id" and (
                 room_name := self.room_names.get(component_id)
             ):
