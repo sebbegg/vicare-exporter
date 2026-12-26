@@ -54,9 +54,9 @@ the exporter at start.
 To find out which ID is which:
 
 - **Thermostats:** change the target temperature of one thermostat in the app and watch which
-  `trv_temperature_value_celsius` series follows.
+  `vicare_trv_temperature_value_celsius` series follows.
 - **Rooms:** change the target temperature of one room in the app and watch which
-  `rooms_temperature_levels_normal_heating_temperature_celsius` series follows. The numbers usually follow the
+  `vicare_rooms_temperature_levels_normal_heating_temperature_celsius` series follows. The numbers usually follow the
   order in which the rooms were created in the app.
 
 ## Token file

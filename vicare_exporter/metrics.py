@@ -19,6 +19,9 @@ UNITS = {"kilowattHour": "kWh"}
 # the gateway's own features come without deviceId
 GATEWAY_DEVICE_ID = "gateway"
 
+# every metric starts with this, so they are easy to find, e.g. in Grafana Explore
+METRIC_PREFIX = "vicare_"
+
 PROPERTY_NAMES = [
     "active",
     "currentDay",
@@ -170,7 +173,7 @@ class ViCareCollector(Collector):
             prop = properties[property_name]
             value = prop["value"]
             unit = UNITS.get(prop.get("unit"), prop.get("unit"))
-            name = f"{metric_name}_{property_name}"
+            name = f"{METRIC_PREFIX}{metric_name}_{property_name}"
 
             # pick only the latest/current aggregation window as metric
             if property_name in {"day", "week", "month", "year"} and isinstance(

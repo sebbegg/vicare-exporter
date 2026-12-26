@@ -79,33 +79,39 @@ def _find_feature(
 
 
 CHECKS = {
-    "heating_solar_sensors_temperature_dhw_value_celsius": (
+    "vicare_heating_solar_sensors_temperature_dhw_value_celsius": (
         "heating.solar.sensors.temperature.dhw",
         "value",
     ),
-    "heating_solar_sensors_temperature_collector_value_celsius": (
+    "vicare_heating_solar_sensors_temperature_collector_value_celsius": (
         "heating.solar.sensors.temperature.collector",
         "value",
     ),
-    "heating_power_consumption_total_day_kWh": (
+    "vicare_heating_power_consumption_total_day_kWh": (
         "heating.power.consumption.total",
         "day",
     ),
-    "heating_dhw_sensors_temperature_hotWaterStorage_value_celsius": (
+    "vicare_heating_dhw_sensors_temperature_hotWaterStorage_value_celsius": (
         "heating.dhw.sensors.temperature.hotWaterStorage",
         "value",
     ),
-    "heating_burners_automatic_status": ("heating.burners.0.automatic", "status"),
-    "heating_burners_modulation_value_percent": (
+    "vicare_heating_burners_automatic_status": (
+        "heating.burners.0.automatic",
+        "status",
+    ),
+    "vicare_heating_burners_modulation_value_percent": (
         "heating.burners.0.modulation",
         "value",
     ),
-    "heating_boiler_temperature_value_celsius": ("heating.boiler.temperature", "value"),
-    "heating_dhw_sensors_temperature_dhwCylinder_value_celsius": (
+    "vicare_heating_boiler_temperature_value_celsius": (
+        "heating.boiler.temperature",
+        "value",
+    ),
+    "vicare_heating_dhw_sensors_temperature_dhwCylinder_value_celsius": (
         "heating.dhw.sensors.temperature.dhwCylinder",
         "value",
     ),
-    "heating_dhw_sensors_temperature_dhwCylinder_status": (
+    "vicare_heating_dhw_sensors_temperature_dhwCylinder_status": (
         "heating.dhw.sensors.temperature.dhwCylinder",
         "status",
     ),
@@ -198,8 +204,8 @@ def test_devices_with_the_same_feature_share_one_metric_family():
 
     lines = generate_latest(registry).decode().splitlines()
 
-    assert lines.count("# TYPE trv_temperature_value_celsius gauge") == 1
-    samples = [line for line in lines if line.startswith("trv_temperature")]
+    assert lines.count("# TYPE vicare_trv_temperature_value_celsius gauge") == 1
+    samples = [line for line in lines if line.startswith("vicare_trv_temperature")]
     assert len(samples) == 2
     assert any('device_id="zigbee-2"' in s and s.endswith(" 21.0") for s in samples)
 
@@ -263,11 +269,14 @@ def test_names_are_added_as_labels():
         if sample.name != "vicare_up"
     }
 
-    assert labels[("trv_temperature_value_celsius", "zigbee-1")]["device_name"] == (
-        "Kitchen radiator"
+    assert labels[("vicare_trv_temperature_value_celsius", "zigbee-1")][
+        "device_name"
+    ] == ("Kitchen radiator")
+    assert (
+        "device_name"
+        not in labels[("vicare_trv_temperature_value_celsius", "zigbee-2")]
     )
-    assert "device_name" not in labels[("trv_temperature_value_celsius", "zigbee-2")]
-    room = labels[("rooms_sensors_temperature_value_celsius", "RoomControl-1")]
+    room = labels[("vicare_rooms_sensors_temperature_value_celsius", "RoomControl-1")]
     assert room["room_name"] == "Bedroom"
     assert room["rooms_id"] == "1"
 
@@ -345,13 +354,19 @@ def test_failed_fetch_reports_down_without_stale_metrics(monkeypatch):
     labels = {"gateway_id": "g", "device_id": "0", "installation_id": "123"}
 
     assert registry.get_sample_value("vicare_up") == 1
-    assert registry.get_sample_value("heating_boiler_temperature_value", labels) == 50
+    assert (
+        registry.get_sample_value("vicare_heating_boiler_temperature_value", labels)
+        == 50
+    )
 
     service.fetch_all_features.side_effect = ConnectionError("API down")
     now[0] += 61
 
     assert registry.get_sample_value("vicare_up") == 0
-    assert registry.get_sample_value("heating_boiler_temperature_value", labels) is None
+    assert (
+        registry.get_sample_value("vicare_heating_boiler_temperature_value", labels)
+        is None
+    )
 
 
 def test_registering_does_not_log_in():
@@ -541,7 +556,7 @@ def test_gateway_features_are_labelled_with_the_gateway_device():
 
     assert (
         registry.get_sample_value(
-            "gateway_wifi_active", labels | {"device_id": "gateway"}
+            "vicare_gateway_wifi_active", labels | {"device_id": "gateway"}
         )
         == 1
     )
