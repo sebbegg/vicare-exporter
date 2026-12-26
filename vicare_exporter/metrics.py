@@ -83,7 +83,7 @@ class ViCareCollector(Collector):
         self._up = False
         # (installation_id, gateway_id, device_id) -> whether its fetch worked
         self._device_up: dict[tuple[str, str, str], bool] = {}
-        # reentrant: collect() holds it while _fetch_features() takes it again
+        # reentrant: collect() holds it while fetch_features() takes it again
         self._lock = threading.RLock()
         self.min_fetch_interval_seconds = min_fetch_interval_seconds
 
@@ -192,14 +192,17 @@ class ViCareCollector(Collector):
             # password doesn't hit the login on every scrape
             self._last_fetch = now
             try:
-                self._data, self._device_up = self._fetch_all_devices()
-                self._up = True
+                data, device_up = self._fetch_all_devices()
             except Exception as e:
                 LOGGER.error("Fetching metrics failed: %s: %s", type(e).__name__, e)
                 LOGGER.debug("Fetching metrics failed", exc_info=True)
-                self._data = {}
-                self._device_up = {}
-                self._up = False
+                data, device_up, up = {}, {}, False
+            else:
+                up = not device_up or any(device_up.values())
+                if not up:
+                    LOGGER.error("Fetching metrics failed: no device answered")
+            self._data, self._device_up, self._up = data, device_up, up
+            if not up and self.login is not None:
                 # log in again on the next attempt, e.g. after a revoked token
                 self.vicare = None
             return self._data
@@ -240,6 +243,4 @@ class ViCareCollector(Collector):
             device_up[key] = True
             installation = data.setdefault(installation_id, {"data": []})
             installation["data"].extend(features["data"])
-        if device_up and not any(device_up.values()):
-            raise RuntimeError("No device answered")
         return data, device_up

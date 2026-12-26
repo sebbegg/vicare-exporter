@@ -427,3 +427,31 @@ def test_logs_in_again_when_no_device_answers(monkeypatch):
     now[0] += 61
     assert _up(collector) == 0
     assert len(logins) == 2
+
+
+def test_supplied_session_is_kept_without_a_login(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("vicare_exporter.metrics.time.time", lambda: now[0])
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.side_effect = [ConnectionError("API down"), {"data": []}]
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "0"),
+        ignore_devices=[],
+        min_fetch_interval_seconds=60,
+    )
+
+    assert _up(collector) == 0
+    now[0] += 61
+    assert _up(collector) == 1
+
+
+def test_devices_stay_reported_down_when_all_fail():
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.side_effect = ConnectionError("API down")
+    collector = ViCareCollector(vicare=_vicare_with(service, "0"), ignore_devices=[])
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial", "device_id": "0"}
+
+    assert registry.get_sample_value("vicare_up") == 0
+    assert registry.get_sample_value("vicare_device_up", labels) == 0
