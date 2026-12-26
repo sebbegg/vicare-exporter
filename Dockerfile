@@ -1,15 +1,18 @@
+# a stage of its own, so Dependabot keeps the uv version up to date
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+
 FROM python:3.15-alpine AS build
 
-ENV PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    POETRY_VIRTUALENVS_IN_PROJECT=true \
-    POETRY_VIRTUALENVS_OPTIONS_NO_PIP=true
+COPY --from=uv /uv /bin/uv
 
-RUN pip install poetry==2.5.3
+# use the image's Python, the runtime stage has the same one
+ENV UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=0
 
 WORKDIR /app
-COPY poetry.lock pyproject.toml ./
-RUN poetry install --no-root --only main
+COPY uv.lock pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
 
 
 FROM python:3.15-alpine
