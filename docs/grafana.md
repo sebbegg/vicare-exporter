@@ -14,8 +14,9 @@ Grafana 11 or newer and a Prometheus data source that scrapes the exporter.
 | Windows and devices (collapsed)  | window state, Zigbee link quality, device status over time                          |
 
 The heating curve panel calculates the supply temperature with the formula commonly used for Viessmann controllers:
-`supply = setpoint + shift - slope * d * (1.4347 + 0.021 * d + 247.9e-6 * d²)` with `d = outside - setpoint`. It is
-an approximation; while the boiler heats hot water, the measured supply differs.
+`supply = setpoint + shift - slope * d * (1.4347 + 0.021 * d + 247.9e-6 * d²)` with `d = outside - setpoint`, where
+`setpoint` is the room temperature of the circuit's active program (normal, reduced, comfort or eco). It is an
+approximation; while the boiler heats hot water, the measured supply differs.
 
 Tooltips show only the series under the mouse.
 
