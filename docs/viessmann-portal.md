@@ -37,8 +37,9 @@ login does.
 ## API usage
 
 Each poll makes one API call per gateway, which returns the features of all its devices, however many
-thermostats are connected. The login adds one call per start. With the default interval of 120 seconds that is
-720 calls a day for one gateway.
+thermostats are connected. Each login adds one call: at start, and again after a poll in which no device
+answered. A gateway that keeps answering without any of your devices therefore causes a login on every poll.
+With the default interval of 120 seconds that is 720 calls a day for one gateway.
 
 Viessmann has stated limits of 1450 calls per 24 hours and 120 calls per 10 minutes for the free plan. Other
 tools using the same account may count against them, so leave room: with `VICARE_POLL_INTERVAL=300` the exporter

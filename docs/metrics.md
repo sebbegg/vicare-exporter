@@ -17,6 +17,9 @@ property becomes one gauge:
 | Labels      | always `installation_id`, `gateway_id` and `device_id`                                                              | `device_id="0"`                                 |
 | Names       | `device_name` and `room_name`, only for IDs mapped in [the configuration](configuration.md#names)                 | `room_name="Bedroom"`                      |
 
+The gateway's own features carry no device ID in the API; they get `device_id="gateway"` (up to v0.6.0:
+`"none"`). They are only exported when `gateway` is removed from `VICARE_IGNORE_DEVICE_IDS`.
+
 Exported properties: `active`, `currentDay`, `day`, `week`, `month`, `year`, `hours`, `shift`, `slope`, `starts`,
 `status`, `temperature` and `value`. Other properties are skipped.
 
@@ -53,10 +56,11 @@ This file alone gives 81 samples. Radiator thermostats and room controls add the
 fails or no device answers. Then the exporter keeps running, exports no ViCare metrics, and logs in again after
 `VICARE_POLL_INTERVAL`. Alert on it, for example with `vicare_up == 0` for 15 minutes.
 
-`vicare_device_up{device_id="..."}` is the same per device. All devices of a gateway are fetched with one API call,
-so they share its result: when that call fails, all of them get `0` and no metrics, while devices of other
-gateways are still exported. To stop polling a device, add it to
-`VICARE_IGNORE_DEVICE_IDS`.
+`vicare_device_up{device_id="..."}` is the same per device. All devices of a gateway are fetched with one API call:
+when that call fails, all of them get `0` and no metrics, while devices of other gateways are still exported. A
+device the response has no features for also gets `0`. To leave a device out of the metrics, add it to
+`VICARE_IGNORE_DEVICE_IDS`; the gateway call still returns its features, they are just dropped. Only when all
+devices of a gateway are ignored is its call skipped.
 
 ## Prometheus
 

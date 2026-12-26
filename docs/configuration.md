@@ -13,7 +13,7 @@ but the file must be readable by the container user `nobody` (UID 65534).
 | `VICARE_TOKEN_FILE`        | `.vicare_token` | Where the login token is stored, relative to the working directory (`/data` in the container) |
 | `VICARE_METRICS_PORT`      | `9100`          | Port of the `/metrics` endpoint                                                                |
 | `VICARE_POLL_INTERVAL`     | `120`           | Minimum seconds between two API polls, also before retrying a failed login. Scrapes in between get the cached values. |
-| `VICARE_IGNORE_DEVICE_IDS` | `gateway`       | Comma-separated device IDs that aren't polled                                                  |
+| `VICARE_IGNORE_DEVICE_IDS` | `gateway`       | Comma-separated device IDs that aren't exported                                                |
 | `VICARE_DEVICE_NAMES`      | (none)          | Names for devices as `ID=Name,ID=Name`, added as `device_name` label (see [Names](#names))   |
 | `VICARE_ROOM_NAMES`        | (none)          | Names for rooms as `ID=Name,ID=Name`, added as `room_name` label (see [Names](#names))       |
 | `VICARE_LOGLEVEL`          | `INFO`          | Log level of the exporter (`DEBUG`, `INFO`, ...). PyViCare's own logs stay at `INFO`.          |

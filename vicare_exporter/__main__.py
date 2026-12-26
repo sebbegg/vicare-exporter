@@ -9,7 +9,7 @@ from prometheus_client import REGISTRY, start_http_server
 from PyViCare.PyViCare import PyViCare
 
 from vicare_exporter import LOGGER, ViCareCollector
-from vicare_exporter.metrics import parse_name_mapping
+from vicare_exporter.metrics import GATEWAY_DEVICE_ID, parse_name_mapping
 
 if __name__ == "__main__":
     # .env from the working directory (or a parent), not from the code directory
@@ -26,7 +26,7 @@ if __name__ == "__main__":
     metrics_port = int(os.getenv("VICARE_METRICS_PORT", "9100"))
     interval = int(os.getenv("VICARE_POLL_INTERVAL", "120"))
     log_level = os.getenv("VICARE_LOGLEVEL", "INFO")
-    ignore_devices = os.getenv("VICARE_IGNORE_DEVICE_IDS", "gateway").split(",")
+    ignore_devices = os.getenv("VICARE_IGNORE_DEVICE_IDS", GATEWAY_DEVICE_ID).split(",")
     device_names = parse_name_mapping(os.getenv("VICARE_DEVICE_NAMES"))
     room_names = parse_name_mapping(os.getenv("VICARE_ROOM_NAMES"))
 

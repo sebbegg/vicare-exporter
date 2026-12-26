@@ -16,6 +16,9 @@ from PyViCare.PyViCareServiceViaGateway import ViCareServiceViaGateway
 LOGGER = logging.getLogger("vicare_exporter")
 
 UNITS = {"kilowattHour": "kWh"}
+# the gateway's own features come without deviceId
+GATEWAY_DEVICE_ID = "gateway"
+
 PROPERTY_NAMES = [
     "active",
     "currentDay",
@@ -146,7 +149,7 @@ class ViCareCollector(Collector):
 
             labels = {
                 "gateway_id": feature["gatewayId"],
-                "device_id": feature.get("deviceId", "none"),
+                "device_id": _device_id(feature),
                 "installation_id": installation_id,
             }
             if component_label:
@@ -248,19 +251,27 @@ class ViCareCollector(Collector):
                 LOGGER.debug("Fetching device failed", exc_info=True)
                 device_up.update(dict.fromkeys(keys, False))
                 continue
-            device_up.update(dict.fromkeys(keys, True))
             installation = data.setdefault(str(first.accessor.id), {"data": []})
             if not _is_gateway_service(first):
+                device_up.update(dict.fromkeys(keys, True))
                 installation["data"].extend(features["data"])
-            else:
-                # the gateway's own features come without deviceId
-                device_ids = {d.device_id for d in call_devices}
-                installation["data"].extend(
-                    f
-                    for f in features["data"]
-                    if f.get("deviceId", "gateway") in device_ids
-                )
+                continue
+            # one response for the whole gateway: keep the requested devices,
+            # and report devices it has no features for as down
+            device_ids = {d.device_id for d in call_devices}
+            answered = set()
+            for feature in features["data"]:
+                device_id = _device_id(feature)
+                if device_id in device_ids:
+                    answered.add(device_id)
+                    installation["data"].append(feature)
+            for device, key in zip(call_devices, keys):
+                device_up[key] = device.device_id in answered
         return data, device_up
+
+
+def _device_id(feature: dict) -> str:
+    return feature.get("deviceId", GATEWAY_DEVICE_ID)
 
 
 def _is_gateway_service(device: PyViCareDeviceConfig) -> bool:

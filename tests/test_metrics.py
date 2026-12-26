@@ -519,3 +519,88 @@ def test_failed_gateway_call_reports_all_its_devices_down():
 
     assert _up(collector) == 0
     assert service.fetch_all_features.call_count == 1
+
+
+def test_gateway_features_are_labelled_with_the_gateway_device():
+    service = create_autospec(ViCareServiceViaGateway, instance=True)
+    service.fetch_all_features.return_value = {
+        "data": [
+            {
+                "feature": "gateway.wifi",
+                "gatewayId": "serial",
+                "properties": {"active": {"type": "boolean", "value": True}},
+            }
+        ]
+    }
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "gateway"), ignore_devices=[]
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial"}
+
+    assert (
+        registry.get_sample_value(
+            "gateway_wifi_active", labels | {"device_id": "gateway"}
+        )
+        == 1
+    )
+
+
+def test_device_without_features_in_the_gateway_response_is_reported_down():
+    service = create_autospec(ViCareServiceViaGateway, instance=True)
+    service.fetch_all_features.return_value = {
+        "data": [{"feature": "heating.boiler", "deviceId": "0", "properties": {}}]
+    }
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "0", "zigbee-1"), ignore_devices=[]
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial"}
+
+    assert registry.get_sample_value("vicare_up") == 1
+    assert (
+        registry.get_sample_value("vicare_device_up", labels | {"device_id": "0"}) == 1
+    )
+    assert (
+        registry.get_sample_value(
+            "vicare_device_up", labels | {"device_id": "zigbee-1"}
+        )
+        == 0
+    )
+
+
+def test_failing_gateway_does_not_hide_another_gateway():
+    broken = create_autospec(ViCareServiceViaGateway, instance=True)
+    broken.fetch_all_features.side_effect = ConnectionError("gateway offline")
+    working = create_autospec(ViCareServiceViaGateway, instance=True)
+    working.fetch_all_features.return_value = {
+        "data": [{"feature": "heating.boiler", "deviceId": "0"}]
+    }
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(
+                ViCareDeviceAccessor(1, "broken", "zigbee-1"), broken, "m", "online"
+            ),
+            PyViCareDeviceConfig(
+                ViCareDeviceAccessor(2, "working", "0"), working, "m", "online"
+            ),
+        ]
+    )
+    collector = ViCareCollector(vicare=vicare, ignore_devices=[])
+
+    registry = CollectorRegistry()
+    registry.register(collector)
+
+    assert collector.fetch_features() == {
+        "2": {"data": [{"feature": "heating.boiler", "deviceId": "0"}]}
+    }
+    assert registry.get_sample_value("vicare_up") == 1
+    broken_labels = {"installation_id": "1", "gateway_id": "broken"}
+    assert (
+        registry.get_sample_value(
+            "vicare_device_up", broken_labels | {"device_id": "zigbee-1"}
+        )
+        == 0
+    )
