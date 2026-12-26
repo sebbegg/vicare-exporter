@@ -604,3 +604,27 @@ def test_failing_gateway_does_not_hide_another_gateway():
         )
         == 0
     )
+
+
+def test_device_status_carries_the_mapped_device_name():
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.return_value = {"data": []}
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "0", "zigbee-1"),
+        ignore_devices=[],
+        device_names={"zigbee-1": "Kitchen radiator"},
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial"}
+
+    assert (
+        registry.get_sample_value(
+            "vicare_device_up",
+            labels | {"device_id": "zigbee-1", "device_name": "Kitchen radiator"},
+        )
+        == 1
+    )
+    assert (
+        registry.get_sample_value("vicare_device_up", labels | {"device_id": "0"}) == 1
+    )

@@ -115,10 +115,16 @@ class ViCareCollector(Collector):
             devices = GaugeMetricFamily(
                 "vicare_device_up",
                 "1 if the last fetch of the device's features succeeded, else 0",
-                labels=["installation_id", "gateway_id", "device_id"],
             )
-            for device_labels, device_ok in device_up.items():
-                devices.add_metric(list(device_labels), 1 if device_ok else 0)
+            for (installation_id, gateway_id, device_id), ok in device_up.items():
+                labels = {
+                    "installation_id": installation_id,
+                    "gateway_id": gateway_id,
+                    "device_id": device_id,
+                }
+                if device_name := self.device_names.get(device_id):
+                    labels["device_name"] = device_name
+                devices.samples.append(Sample(devices.name, labels, 1 if ok else 0))
             yield devices
         for installation_id, features in data.items():
             for feature in features.get("data", []):
