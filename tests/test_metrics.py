@@ -353,3 +353,15 @@ def test_failed_fetch_reports_down_without_stale_metrics(monkeypatch):
     assert registry.get_sample_value("vicare_up") == 0
     assert registry.get_sample_value("heating_boiler_temperature_value", labels) is None
     assert collector.vicare is vicare, "the session is kept after a failed fetch"
+
+
+def test_registering_does_not_log_in():
+    attempts = []
+    collector = ViCareCollector(
+        vicare=None, ignore_devices=[], login=lambda: attempts.append(1)
+    )
+
+    # like prometheus_client.REGISTRY, which calls collect() without describe()
+    CollectorRegistry(auto_describe=True).register(collector)
+
+    assert attempts == []

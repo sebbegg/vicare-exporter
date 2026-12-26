@@ -81,18 +81,27 @@ class ViCareCollector(Collector):
         self._data = None
         self._last_fetch = 0
         self._up = False
-        self._lock = threading.Lock()
+        # reentrant: collect() holds it while _fetch_features() takes it again
+        self._lock = threading.RLock()
         self.min_fetch_interval_seconds = min_fetch_interval_seconds
+
+    def describe(self) -> Iterable[Metric]:
+        # without describe(), registering calls collect(), which would log in
+        # before the HTTP server starts
+        return []
 
     def collect(self) -> Iterable[Metric]:
         # one family per metric name: devices and components sharing a feature
         # must not repeat its HELP/TYPE lines
         families: dict[tuple[str, str], GaugeMetricFamily] = {}
-        data = self._fetch_features()
+        # data and status of the same fetch, also with scrapes in parallel
+        with self._lock:
+            data = self._fetch_features()
+            up = self._up
         yield GaugeMetricFamily(
             "vicare_up",
             "1 if the last login and fetch from the ViCare API succeeded, else 0",
-            value=1 if self._up else 0,
+            value=1 if up else 0,
         )
         for installation_id, features in data.items():
             for feature in features.get("data", []):
