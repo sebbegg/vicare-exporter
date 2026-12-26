@@ -11,8 +11,8 @@ Grafana 11 or newer and a Prometheus data source that scrapes the exporter.
 | Boiler and hot water | temperatures, burner modulation, burner starts per hour, operating program and mode           |
 | Energy               | gas and power consumption of the day, gas this week, month and year                           |
 
-The queries match the metric names with and without the `vicare_` prefix, so the dashboard works whatever
-`VICARE_METRIC_PREFIX` is set to.
+The dashboard expects the `vicare_` prefix (`VICARE_METRIC_PREFIX=true`). If your exporter runs without it, clear
+the **Metric prefix** variable at the top of the dashboard; save the dashboard to keep that setting.
 
 Rooms and thermostats are shown with the names from `VICARE_ROOM_NAMES` and `VICARE_DEVICE_NAMES`; unmapped ones
 show as `room <id>` or their device ID. See [Names](configuration.md#names).

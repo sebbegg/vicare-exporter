@@ -54,6 +54,24 @@
         "current": {}
       },
       {
+        "name": "prefix",
+        "label": "Metric prefix",
+        "type": "textbox",
+        "query": "vicare_",
+        "description": "vicare_ when the exporter runs with VICARE_METRIC_PREFIX=true; clear it otherwise.",
+        "current": {
+          "text": "vicare_",
+          "value": "vicare_"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "vicare_",
+            "value": "vicare_"
+          }
+        ]
+      },
+      {
         "name": "installation",
         "label": "Installation",
         "type": "query",
@@ -256,7 +274,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg({__name__=~\"(vicare_)?heating_sensors_temperature_outside_value_celsius\",installation_id=~\"$installation\"})",
+          "expr": "avg(${prefix}heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -321,7 +339,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max({__name__=~\"(vicare_)?heating_circuits_sensors_temperature_supply_value_celsius\",installation_id=~\"$installation\"})",
+          "expr": "max(${prefix}heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -378,7 +396,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max({__name__=~\"(vicare_)?heating_dhw_sensors_temperature_dhwCylinder_value_celsius\",installation_id=~\"$installation\"} or {__name__=~\"(vicare_)?heating_dhw_sensors_temperature_hotWaterStorage_value_celsius\",installation_id=~\"$installation\"})",
+          "expr": "max(${prefix}heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"} or ${prefix}heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -439,7 +457,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max({__name__=~\"(vicare_)?heating_burners_active\",installation_id=~\"$installation\"})",
+          "expr": "max(${prefix}heating_burners_active{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -512,7 +530,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max({__name__=~\"(vicare_)?heating_burners_modulation_value_percent\",installation_id=~\"$installation\"})",
+          "expr": "max(${prefix}heating_burners_modulation_value_percent{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -568,7 +586,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(max by (installation_id, gateway_id, device_id, rooms_id) ({__name__=~\"(vicare_)?rooms_sensors_window_openState_value\",installation_id=~\"$installation\"} or {__name__=~\"(vicare_)?rooms_sensors_openWindow_value\",installation_id=~\"$installation\"})) or vector(0)",
+          "expr": "sum(max by (installation_id, gateway_id, device_id, rooms_id) (${prefix}rooms_sensors_window_openState_value{installation_id=~\"$installation\"} or ${prefix}rooms_sensors_openWindow_value{installation_id=~\"$installation\"})) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
@@ -641,7 +659,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace({__name__=~\"(vicare_)?rooms_sensors_temperature_value_celsius\",installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(${prefix}rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}}",
           "refId": "A"
         }
@@ -699,7 +717,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace(({__name__=~\"(vicare_)?rooms_sensors_temperature_value_celsius\",installation_id=~\"$installation\"} - {__name__=~\"(vicare_)?rooms_temperature_levels_normal_heating_temperature_celsius\",installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace((${prefix}rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"} - ${prefix}rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}}",
           "refId": "A",
           "instant": true,
@@ -768,7 +786,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace({__name__=~\"(vicare_)?rooms_temperature_levels_normal_heating_temperature_celsius\",installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(${prefix}rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}} normal",
           "refId": "A"
         },
@@ -777,7 +795,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace({__name__=~\"(vicare_)?rooms_temperature_levels_reduced_heating_temperature_celsius\",installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(${prefix}rooms_temperature_levels_reduced_heating_temperature_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}} reduced",
           "refId": "B"
         }
@@ -835,7 +853,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, rooms_id, room) (label_replace(label_replace({__name__=~\"(vicare_)?rooms_sensors_window_openState_value\",installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace({__name__=~\"(vicare_)?rooms_sensors_openWindow_value\",installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
+          "expr": "max by (installation_id, gateway_id, device_id, rooms_id, room) (label_replace(label_replace(${prefix}rooms_sensors_window_openState_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace(${prefix}rooms_sensors_openWindow_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
           "legendFormat": "{{room}}",
           "refId": "A"
         }
@@ -914,7 +932,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace({__name__=~\"(vicare_)?trv_temperature_value_celsius\",installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(${prefix}trv_temperature_value_celsius{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
           "legendFormat": "{{device}}",
           "refId": "A"
         }
@@ -972,7 +990,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace({__name__=~\"(vicare_)?device_zigbee_parent_rx_value\",installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(${prefix}device_zigbee_parent_rx_value{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
           "legendFormat": "{{device}}",
           "refId": "A",
           "instant": true,
@@ -1123,7 +1141,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg({__name__=~\"(vicare_)?heating_sensors_temperature_outside_value_celsius\",installation_id=~\"$installation\"})",
+          "expr": "avg(${prefix}heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "outside",
           "refId": "A"
         },
@@ -1132,7 +1150,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_circuits_sensors_temperature_supply_value_celsius\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"}",
           "legendFormat": "supply circuit {{circuits_id}}",
           "refId": "B"
         },
@@ -1141,7 +1159,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_boiler_sensors_temperature_main_value_celsius\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_boiler_sensors_temperature_main_value_celsius{installation_id=~\"$installation\"}",
           "legendFormat": "boiler",
           "refId": "C"
         },
@@ -1150,7 +1168,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_dhw_sensors_temperature_dhwCylinder_value_celsius\",installation_id=~\"$installation\"} or {__name__=~\"(vicare_)?heating_dhw_sensors_temperature_hotWaterStorage_value_celsius\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"} or ${prefix}heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"}",
           "legendFormat": "hot water",
           "refId": "D"
         }
@@ -1208,7 +1226,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_burners_modulation_value_percent\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_burners_modulation_value_percent{installation_id=~\"$installation\"}",
           "legendFormat": "burner {{burners_id}}",
           "refId": "A"
         }
@@ -1267,7 +1285,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(heating_burners_statistics_starts{installation_id=~\"$installation\"}[1h]) or increase(vicare_heating_burners_statistics_starts{installation_id=~\"$installation\"}[1h])",
+          "expr": "increase(${prefix}heating_burners_statistics_starts{installation_id=~\"$installation\"}[1h])",
           "legendFormat": "burner {{burners_id}}",
           "refId": "A"
         }
@@ -1325,7 +1343,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) ({__name__=~\"(vicare_)?heating_circuits_operating_programs_active_value\",installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (${prefix}heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) > 0",
           "legendFormat": "program: {{value}} (circuit {{circuits_id}})",
           "refId": "A"
         },
@@ -1334,7 +1352,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) ({__name__=~\"(vicare_)?heating_circuits_operating_modes_active_value\",installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (${prefix}heating_circuits_operating_modes_active_value{installation_id=~\"$installation\"}) > 0",
           "legendFormat": "mode: {{value}} (circuit {{circuits_id}})",
           "refId": "B"
         }
@@ -1408,7 +1426,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_gas_consumption_heating_day_kWh\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_gas_consumption_heating_day_kWh{installation_id=~\"$installation\"}",
           "legendFormat": "heating",
           "refId": "A"
         },
@@ -1417,7 +1435,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_gas_consumption_dhw_day_kWh\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_gas_consumption_dhw_day_kWh{installation_id=~\"$installation\"}",
           "legendFormat": "hot water",
           "refId": "B"
         }
@@ -1479,7 +1497,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "{__name__=~\"(vicare_)?heating_power_consumption_total_day_kWh\",installation_id=~\"$installation\"}",
+          "expr": "${prefix}heating_power_consumption_total_day_kWh{installation_id=~\"$installation\"}",
           "legendFormat": "total",
           "refId": "A"
         }
@@ -1537,7 +1555,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum({__name__=~\"(vicare_)?heating_gas_consumption_total_week_kWh\",installation_id=~\"$installation\"})",
+          "expr": "sum(${prefix}heating_gas_consumption_total_week_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1594,7 +1612,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum({__name__=~\"(vicare_)?heating_gas_consumption_total_month_kWh\",installation_id=~\"$installation\"})",
+          "expr": "sum(${prefix}heating_gas_consumption_total_month_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1651,7 +1669,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum({__name__=~\"(vicare_)?heating_gas_consumption_total_year_kWh\",installation_id=~\"$installation\"})",
+          "expr": "sum(${prefix}heating_gas_consumption_total_year_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1708,7 +1726,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum({__name__=~\"(vicare_)?heating_power_consumption_total_year_kWh\",installation_id=~\"$installation\"})",
+          "expr": "sum(${prefix}heating_power_consumption_total_year_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "",
           "refId": "A"
         }

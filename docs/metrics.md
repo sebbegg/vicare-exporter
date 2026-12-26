@@ -58,7 +58,7 @@ This file alone gives 81 samples. Radiator thermostats and room controls add the
 dashboards and alerts keep working. `VICARE_METRIC_PREFIX=true` prefixes them as well, e.g.
 `heating_burners_active` becomes `vicare_heating_burners_active`, so Grafana Explore and PromQL autocompletion list
 all of the exporter's metrics together. Switching it on renames every feature metric: update your queries at the
-same time. The [example dashboard](grafana.md) works with both settings.
+same time. The [example dashboard](grafana.md) expects the prefix by default; its **Metric prefix** variable switches it off.
 
 ## `vicare_up`
 
