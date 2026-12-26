@@ -71,4 +71,5 @@ Delete the token file and restart, otherwise the exporter keeps using the previo
 The container runs as `nobody` (UID and GID 65534) with `/data` as working directory, so the token file ends up
 in `/data`. Without a volume it's gone with the container, and the next container simply logs in again: no
 volume is needed. If you mount one on `/data`, a new named Docker volume gets the right owner automatically,
-and in Kubernetes `securityContext.fsGroup: 65534` makes it writable.
+and in Kubernetes `securityContext.fsGroup: 65534` makes it writable. The
+[Helm chart](../README.md#kubernetes) sets this and mounts an `emptyDir` on `/data`.
