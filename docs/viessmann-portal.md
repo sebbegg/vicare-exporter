@@ -23,6 +23,9 @@ result of a login can change from one attempt to the next.
 
 ## Troubleshooting
 
+A failed login doesn't stop the exporter: it logs `Fetching metrics failed: <error>`, reports `vicare_up 0` and
+tries again after `VICARE_POLL_INTERVAL`. The error names the cause:
+
 | Symptom                                                                    | Cause                                                                                                                         |
 |----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | `PyViCareInvalidConfigurationError`                                        | The client ID is unknown.                                                                                                     |
@@ -33,6 +36,12 @@ login does.
 
 ## API usage
 
-Each poll makes one API call per device that isn't ignored. With the default interval of 120 seconds that is
-720 calls per device and day. Check the limits of your plan in the developer portal, and raise
-`VICARE_POLL_INTERVAL` or ignore devices with `VICARE_IGNORE_DEVICE_IDS` if you hit them.
+Each poll makes one API call per gateway, which returns the features of all its devices, however many
+thermostats are connected. Each login adds one call: at start, and again after a poll in which no device
+answered. A gateway that keeps answering without any of your devices therefore causes a login on every poll.
+With the default interval of 120 seconds that is 720 calls a day for one gateway.
+
+Viessmann has stated limits of 1450 calls per 24 hours and 120 calls per 10 minutes for the free plan. Other
+tools using the same account may count against them, so leave room: with `VICARE_POLL_INTERVAL=300` the exporter
+makes 288 calls a day. Room temperatures typically change every few minutes, so longer intervals lose little.
+A poll that hits the limit fails like any other API error: `vicare_up` is `0` until the next poll succeeds.
