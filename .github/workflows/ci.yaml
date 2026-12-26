@@ -1,0 +1,87 @@
+---
+name: ci
+
+permissions: read-all
+
+on:
+  pull_request:
+
+jobs:
+  test:
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.15"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run pre-commit run --all-files --show-diff-on-failure
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Publish Test Results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: test-results.xml
+
+  docker-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          platforms: linux/amd64
+          push: false
+
+  dependabot-auto-merge:
+    needs:
+      - test
+      - docker-build
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      # tests and docker build passed already (needs), so merge right away
+      - name: Approve and merge Dependabot PR
+        run: |
+          gh pr review --approve "$PR_URL"
+          gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          # only merge the commit this run tested, not a newer push
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # a merge with GITHUB_TOKEN doesn't trigger push workflows, but a dispatch does
+      - name: Trigger release and release draft
+        run: |
+          gh workflow run release.yaml --repo "$GITHUB_REPOSITORY" --ref main
+          gh workflow run release-drafter.yaml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
