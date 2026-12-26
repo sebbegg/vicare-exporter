@@ -53,6 +53,7 @@ device names, and a `ServiceMonitor` for the Prometheus Operator. See the chart'
 | [Viessmann developer portal](docs/viessmann-portal.md) | Creating the API client, troubleshooting, API usage     |
 | [Configuration](docs/configuration.md)                 | All `VICARE_*` environment variables, names, token file |
 | [Metrics](docs/metrics.md)                             | How features become metrics, example output, Prometheus |
+| [Grafana](docs/grafana.md)                             | Example dashboard and how to import it                  |
 
 ## Releases
 

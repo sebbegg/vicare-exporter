@@ -1,0 +1,30 @@
+# Grafana dashboard
+
+[`dashboards/vicare.json`](../dashboards/vicare.json) is an example dashboard for the exporter's metrics. It needs
+Grafana 11 or newer and a Prometheus data source that scrapes the exporter.
+
+| Row                  | Panels                                                                                        |
+|----------------------|-----------------------------------------------------------------------------------------------|
+| Overview             | API status, devices up, outside, supply and hot water temperature, burner, open windows      |
+| Rooms                | measured temperature, difference to the target, normal and reduced target, window state       |
+| Thermostats          | target temperature, Zigbee signal, device status over time                                    |
+| Boiler and hot water | temperatures, burner modulation, burner starts per hour, operating program and mode           |
+| Energy               | gas and power consumption of the day, gas this week, month and year                           |
+
+Rooms and thermostats are shown with the names from `VICARE_ROOM_NAMES` and `VICARE_DEVICE_NAMES`; unmapped ones
+show as `room <id>` or their device ID. See [Names](configuration.md#names).
+
+## Import
+
+- **Grafana UI:** Dashboards → New → Import, upload `dashboards/vicare.json`, pick the Prometheus data source.
+- **Provisioning:** put the file into a folder read by a
+  [dashboard provider](https://grafana.com/docs/grafana/latest/administration/provisioning/#dashboards).
+- **Kubernetes with the Grafana sidecar** (e.g. kube-prometheus-stack): create a ConfigMap with the label the
+  sidecar watches, by default `grafana_dashboard=1`:
+
+  ```sh
+  kubectl create configmap vicare-dashboard --from-file=vicare.json=dashboards/vicare.json
+  kubectl label configmap vicare-dashboard grafana_dashboard=1
+  ```
+
+The variables at the top select the data source and, if Prometheus scrapes more than one, the installation.
