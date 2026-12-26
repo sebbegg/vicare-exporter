@@ -81,6 +81,8 @@ class ViCareCollector(Collector):
         self._data = None
         self._last_fetch = 0
         self._up = False
+        # (installation_id, gateway_id, device_id) -> whether its fetch worked
+        self._device_up: dict[tuple[str, str, str], bool] = {}
         # reentrant: collect() holds it while _fetch_features() takes it again
         self._lock = threading.RLock()
         self.min_fetch_interval_seconds = min_fetch_interval_seconds
@@ -96,13 +98,23 @@ class ViCareCollector(Collector):
         families: dict[tuple[str, str], GaugeMetricFamily] = {}
         # data and status of the same fetch, also with scrapes in parallel
         with self._lock:
-            data = self._fetch_features()
+            data = self.fetch_features()
             up = self._up
+            device_up = self._device_up
         yield GaugeMetricFamily(
             "vicare_up",
             "1 if the last login and fetch from the ViCare API succeeded, else 0",
             value=1 if up else 0,
         )
+        if device_up:
+            devices = GaugeMetricFamily(
+                "vicare_device_up",
+                "1 if the last fetch of the device's features succeeded, else 0",
+                labels=["installation_id", "gateway_id", "device_id"],
+            )
+            for device_labels, device_ok in device_up.items():
+                devices.add_metric(list(device_labels), 1 if device_ok else 0)
+            yield devices
         for installation_id, features in data.items():
             for feature in features.get("data", []):
                 for name, unit, labels, value in self._extract_feature_metrics(
@@ -161,7 +173,7 @@ class ViCareCollector(Collector):
 
             yield name, unit or "", labels, value
 
-    def _fetch_features(self) -> dict[str, dict[str, Any]]:
+    def fetch_features(self) -> dict[str, dict[str, Any]]:
         # scrapes and the first fetch at start may run in parallel
         with self._lock:
             now = time.time()
@@ -180,32 +192,54 @@ class ViCareCollector(Collector):
             # password doesn't hit the login on every scrape
             self._last_fetch = now
             try:
-                self._data = self._fetch_all_devices()
+                self._data, self._device_up = self._fetch_all_devices()
                 self._up = True
             except Exception as e:
                 LOGGER.error("Fetching metrics failed: %s: %s", type(e).__name__, e)
                 LOGGER.debug("Fetching metrics failed", exc_info=True)
                 self._data = {}
+                self._device_up = {}
                 self._up = False
+                # log in again on the next attempt, e.g. after a revoked token
+                self.vicare = None
             return self._data
 
-    def _fetch_all_devices(self) -> dict[str, dict[str, Any]]:
+    def _fetch_all_devices(
+        self,
+    ) -> tuple[dict[str, dict[str, Any]], dict[tuple[str, str, str], bool]]:
         if self.vicare is None:
             if self.login is None:
                 raise RuntimeError("No ViCare session and no login configured")
             self.vicare = self.login()
         # all devices of an installation share its id: merge their features
         data: dict[str, dict[str, Any]] = {}
+        device_up: dict[tuple[str, str, str], bool] = {}
         for device in self.vicare.devices:
             if device.device_id in self.ignore_devices:
                 continue
-            features = device.service.fetch_all_features(device.accessor)
-            # PyViCare returns 4xx errors as JSON without raising
-            if "data" not in features:
-                raise ValueError(
-                    f"No features for device {device.device_id}: "
-                    f"{features.get('statusCode')} {features.get('message')}"
+            installation_id = str(device.accessor.id)
+            key = (installation_id, device.accessor.serial, device.device_id)
+            try:
+                features = device.service.fetch_all_features(device.accessor)
+                # PyViCare returns 4xx errors as JSON without raising
+                if "data" not in features:
+                    raise ValueError(
+                        f"{features.get('statusCode')} {features.get('message')}"
+                    )
+            except Exception as e:
+                # one broken device must not hide the others
+                LOGGER.error(
+                    "Fetching device %s failed: %s: %s",
+                    device.device_id,
+                    type(e).__name__,
+                    e,
                 )
-            installation = data.setdefault(str(device.accessor.id), {"data": []})
+                LOGGER.debug("Fetching device failed", exc_info=True)
+                device_up[key] = False
+                continue
+            device_up[key] = True
+            installation = data.setdefault(installation_id, {"data": []})
             installation["data"].extend(features["data"])
-        return data
+        if device_up and not any(device_up.values()):
+            raise RuntimeError("No device answered")
+        return data, device_up

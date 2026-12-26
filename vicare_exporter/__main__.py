@@ -47,8 +47,8 @@ if __name__ == "__main__":
         return vicare
 
     vicare_collector = ViCareCollector(
-        None,
-        ignore_devices,
+        vicare=None,
+        ignore_devices=ignore_devices,
         min_fetch_interval_seconds=interval,
         device_names=device_names,
         room_names=room_names,
@@ -64,7 +64,7 @@ if __name__ == "__main__":
     start_http_server(port=metrics_port)
     # log in right away instead of on the first scrape; a failure is logged,
     # exported as vicare_up 0 and retried after the poll interval
-    vicare_collector._fetch_features()
+    vicare_collector.fetch_features()
 
     stop_event = threading.Event()
 

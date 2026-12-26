@@ -49,9 +49,13 @@ This file alone gives 81 samples. Radiator thermostats and room controls add the
 
 ## `vicare_up`
 
-`vicare_up` is `1` when the login and the last fetch from the ViCare API worked, and `0` otherwise. On a failure
-the exporter keeps running, exports no ViCare metrics and tries again after `VICARE_POLL_INTERVAL`. Alert on it,
-for example with `vicare_up == 0` for 15 minutes.
+`vicare_up` is `1` when the login and the last fetch from the ViCare API worked, and `0` otherwise: when the login
+fails or no device answers. Then the exporter keeps running, exports no ViCare metrics, and logs in again after
+`VICARE_POLL_INTERVAL`. Alert on it, for example with `vicare_up == 0` for 15 minutes.
+
+`vicare_device_up{device_id="..."}` is the same per device. A device whose fetch fails (e.g. an offline thermostat)
+gets `0` and no metrics, while the other devices are still exported. To stop polling a device, add it to
+`VICARE_IGNORE_DEVICE_IDS`.
 
 ## Prometheus
 
