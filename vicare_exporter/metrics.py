@@ -200,6 +200,12 @@ class ViCareCollector(Collector):
             if device.device_id in self.ignore_devices:
                 continue
             features = device.service.fetch_all_features(device.accessor)
+            # PyViCare returns 4xx errors as JSON without raising
+            if "data" not in features:
+                raise ValueError(
+                    f"No features for device {device.device_id}: "
+                    f"{features.get('statusCode')} {features.get('message')}"
+                )
             installation = data.setdefault(str(device.accessor.id), {"data": []})
-            installation["data"].extend(features.get("data", []))
+            installation["data"].extend(features["data"])
         return data

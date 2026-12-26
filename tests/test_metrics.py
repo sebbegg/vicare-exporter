@@ -365,3 +365,23 @@ def test_registering_does_not_log_in():
     CollectorRegistry(auto_describe=True).register(collector)
 
     assert attempts == []
+
+
+def test_error_response_without_data_reports_down():
+    service = create_autospec(ViCareService, instance=True)
+    # PyViCare returns 4xx errors like this one without raising
+    service.fetch_all_features.return_value = {
+        "statusCode": 404,
+        "error": "Not Found",
+        "message": "DEVICE_NOT_FOUND",
+    }
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(
+                ViCareDeviceAccessor(123, "serial", "0"), service, "model", "online"
+            )
+        ]
+    )
+    collector = ViCareCollector(vicare=vicare, ignore_devices=[])
+
+    assert _up(collector) == 0
