@@ -95,12 +95,18 @@ CHECKS = {
         "heating.dhw.sensors.temperature.hotWaterStorage",
         "value",
     ),
-    "heating_burners_automatic_status": ("heating.burners.0.automatic", "status"),
+    "heating_burners_automatic_status": (
+        "heating.burners.0.automatic",
+        "status",
+    ),
     "heating_burners_modulation_value_percent": (
         "heating.burners.0.modulation",
         "value",
     ),
-    "heating_boiler_temperature_value_celsius": ("heating.boiler.temperature", "value"),
+    "heating_boiler_temperature_value_celsius": (
+        "heating.boiler.temperature",
+        "value",
+    ),
     "heating_dhw_sensors_temperature_dhwCylinder_value_celsius": (
         "heating.dhw.sensors.temperature.dhwCylinder",
         "value",
@@ -263,8 +269,9 @@ def test_names_are_added_as_labels():
         if sample.name != "vicare_up"
     }
 
-    assert labels[("trv_temperature_value_celsius", "zigbee-1")]["device_name"] == (
-        "Kitchen radiator"
+    assert (
+        labels[("trv_temperature_value_celsius", "zigbee-1")]["device_name"]
+        == "Kitchen radiator"
     )
     assert "device_name" not in labels[("trv_temperature_value_celsius", "zigbee-2")]
     room = labels[("rooms_sensors_temperature_value_celsius", "RoomControl-1")]
@@ -604,3 +611,57 @@ def test_failing_gateway_does_not_hide_another_gateway():
         )
         == 0
     )
+
+
+def test_device_status_carries_the_mapped_device_name():
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.return_value = {"data": []}
+    collector = ViCareCollector(
+        vicare=_vicare_with(service, "0", "zigbee-1"),
+        ignore_devices=[],
+        device_names={"zigbee-1": "Kitchen radiator"},
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"installation_id": "123", "gateway_id": "serial"}
+
+    assert (
+        registry.get_sample_value(
+            "vicare_device_up",
+            labels | {"device_id": "zigbee-1", "device_name": "Kitchen radiator"},
+        )
+        == 1
+    )
+    assert (
+        registry.get_sample_value("vicare_device_up", labels | {"device_id": "0"}) == 1
+    )
+
+
+def _metric_names(data_file, **kwargs) -> set[str]:
+    with open(data_file) as fp:
+        test_data = json.load(fp)
+    collector = ViCareCollector(vicare=None, ignore_devices=[], **kwargs)
+    collector.fetch_features = lambda: test_data
+    return {family.name for family in collector.collect()}
+
+
+@pytest.mark.parametrize("data_file", data_paths, ids=[dp.stem for dp in data_paths])
+def test_feature_metrics_have_no_prefix_by_default(data_file):
+    names = _metric_names(data_file)
+
+    assert "vicare_up" in names
+    assert "heating_boiler_temperature_value_celsius" in names
+    assert {n for n in names if n.startswith("vicare_")} <= {
+        "vicare_up",
+        "vicare_device_up",
+    }
+
+
+@pytest.mark.parametrize("data_file", data_paths, ids=[dp.stem for dp in data_paths])
+def test_every_metric_starts_with_the_prefix_once_when_enabled(data_file):
+    names = _metric_names(data_file, metric_prefix=True)
+
+    assert "vicare_up" in names
+    assert "vicare_heating_boiler_temperature_value_celsius" in names
+    assert all(name.startswith("vicare_") for name in names)
+    assert not any(name.startswith("vicare_vicare_") for name in names)

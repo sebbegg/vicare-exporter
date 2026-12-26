@@ -19,6 +19,10 @@ UNITS = {"kilowattHour": "kWh"}
 # the gateway's own features come without deviceId
 GATEWAY_DEVICE_ID = "gateway"
 
+# optional prefix for the feature metrics (VICARE_METRIC_PREFIX), so all metrics
+# are easy to find, e.g. in Grafana Explore; vicare_up and vicare_device_up have it
+METRIC_PREFIX = "vicare_"
+
 PROPERTY_NAMES = [
     "active",
     "currentDay",
@@ -74,11 +78,14 @@ class ViCareCollector(Collector):
         device_names: dict[str, str] | None = None,
         room_names: dict[str, str] | None = None,
         login: Callable[[], PyViCare] | None = None,
+        metric_prefix: bool = False,
     ):
         # without a session, login() creates one on the next fetch, so a failed
         # login is retried instead of stopping the exporter
         self.vicare = vicare
         self.login = login
+        # off by default, so existing dashboards and alerts keep working
+        self._feature_prefix = METRIC_PREFIX if metric_prefix else ""
         self.ignore_devices = ignore_devices or []
         # the API doesn't provide the names set in the ViCare app
         self.device_names = device_names or {}
@@ -115,10 +122,10 @@ class ViCareCollector(Collector):
             devices = GaugeMetricFamily(
                 "vicare_device_up",
                 "1 if the last fetch of the device's features succeeded, else 0",
-                labels=["installation_id", "gateway_id", "device_id"],
             )
-            for device_labels, device_ok in device_up.items():
-                devices.add_metric(list(device_labels), 1 if device_ok else 0)
+            for (installation_id, gateway_id, device_id), ok in device_up.items():
+                labels = self._device_labels(installation_id, gateway_id, device_id)
+                devices.samples.append(Sample(devices.name, labels, 1 if ok else 0))
             yield devices
         for installation_id, features in data.items():
             for feature in features.get("data", []):
@@ -131,6 +138,18 @@ class ViCareCollector(Collector):
                         families[(name, unit)] = family
                     family.samples.append(Sample(family.name, labels, value))
         yield from families.values()
+
+    def _device_labels(
+        self, installation_id: str, gateway_id: str, device_id: str
+    ) -> dict[str, str]:
+        labels = {
+            "installation_id": installation_id,
+            "gateway_id": gateway_id,
+            "device_id": device_id,
+        }
+        if device_name := self.device_names.get(device_id):
+            labels["device_name"] = device_name
+        return labels
 
     def _extract_feature_metrics(
         self, feature: dict, installation_id: str
@@ -147,15 +166,11 @@ class ViCareCollector(Collector):
             if property_name not in properties:
                 continue
 
-            labels = {
-                "gateway_id": feature["gatewayId"],
-                "device_id": _device_id(feature),
-                "installation_id": installation_id,
-            }
+            labels = self._device_labels(
+                installation_id, feature["gatewayId"], _device_id(feature)
+            )
             if component_label:
                 labels[component_label] = component_id
-            if device_name := self.device_names.get(labels["device_id"]):
-                labels["device_name"] = device_name
             if component_label == "rooms_id" and (
                 room_name := self.room_names.get(component_id)
             ):
@@ -164,7 +179,7 @@ class ViCareCollector(Collector):
             prop = properties[property_name]
             value = prop["value"]
             unit = UNITS.get(prop.get("unit"), prop.get("unit"))
-            name = f"{metric_name}_{property_name}"
+            name = f"{self._feature_prefix}{metric_name}_{property_name}"
 
             # pick only the latest/current aggregation window as metric
             if property_name in {"day", "week", "month", "year"} and isinstance(

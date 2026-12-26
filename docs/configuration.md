@@ -16,6 +16,7 @@ but the file must be readable by the container user `nobody` (UID 65534).
 | `VICARE_IGNORE_DEVICE_IDS` | `gateway`       | Comma-separated device IDs that aren't exported                                                |
 | `VICARE_DEVICE_NAMES`      | (none)          | Names for devices as `ID=Name,ID=Name`, added as `device_name` label (see [Names](#names))   |
 | `VICARE_ROOM_NAMES`        | (none)          | Names for rooms as `ID=Name,ID=Name`, added as `room_name` label (see [Names](#names))       |
+| `VICARE_METRIC_PREFIX`     | `false`         | `true` prefixes all feature metrics with `vicare_` (see [Prefix](metrics.md#prefix))             |
 | `VICARE_LOGLEVEL`          | `INFO`          | Log level of the exporter (`DEBUG`, `INFO`, ...). PyViCare's own logs stay at `INFO`.          |
 
 Example `.env`:
