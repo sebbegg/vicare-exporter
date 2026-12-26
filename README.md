@@ -28,6 +28,24 @@ Use the email and password you log in to the **developer portal** with. These ca
 login. If `vicare_up` is `0` and the log shows `Fetching metrics failed: PyViCareInvalidCredentialsError`, see
 [troubleshooting](docs/viessmann-portal.md#troubleshooting).
 
+## Kubernetes
+
+The [prometheus-community Helm charts](https://github.com/prometheus-community/helm-charts) include a chart,
+[`prometheus-vicare-exporter`](https://github.com/prometheus-community/helm-charts/tree/main/charts/prometheus-vicare-exporter).
+Install it with:
+
+```sh
+kubectl create secret generic vicare \
+  --from-literal=client-id=<client id> \
+  --from-literal=username=<developer portal login email> \
+  --from-literal=password=<developer portal login password>
+helm install vicare oci://ghcr.io/prometheus-community/charts/prometheus-vicare-exporter \
+  --set credentials.existingSecret=vicare
+```
+
+The chart's values cover the poll interval (300 seconds by default, to stay within the API limit), the room and
+device names, and a `ServiceMonitor` for the Prometheus Operator. See the chart's README for all options.
+
 ## Documentation
 
 | Page                                                   | Content                                                 |
