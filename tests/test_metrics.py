@@ -259,6 +259,7 @@ def test_names_are_added_as_labels():
         (sample.name, sample.labels["device_id"]): sample.labels
         for family in collector.collect()
         for sample in family.samples
+        if sample.name != "vicare_up"
     }
 
     assert labels[("trv_temperature_value_celsius", "zigbee-1")]["device_name"] == (
@@ -268,3 +269,87 @@ def test_names_are_added_as_labels():
     room = labels[("rooms_sensors_temperature_value_celsius", "RoomControl-1")]
     assert room["room_name"] == "Bedroom"
     assert room["rooms_id"] == "1"
+
+
+def _up(collector: ViCareCollector) -> float:
+    registry = CollectorRegistry()
+    registry.register(collector)
+    return registry.get_sample_value("vicare_up")
+
+
+def test_failed_login_keeps_serving_and_retries_after_the_interval(monkeypatch):
+    from PyViCare.PyViCareUtils import PyViCareInvalidCredentialsError
+
+    now = [1000.0]
+    monkeypatch.setattr("vicare_exporter.metrics.time.time", lambda: now[0])
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.return_value = {"data": []}
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(
+                ViCareDeviceAccessor(123, "serial", "0"), service, "model", "online"
+            )
+        ]
+    )
+    attempts = []
+
+    def login():
+        attempts.append(now[0])
+        if len(attempts) == 1:
+            raise PyViCareInvalidCredentialsError()
+        return vicare
+
+    collector = ViCareCollector(
+        vicare=None, ignore_devices=[], min_fetch_interval_seconds=60, login=login
+    )
+
+    assert _up(collector) == 0
+    now[0] += 30
+    assert _up(collector) == 0
+    assert len(attempts) == 1, "login must not be retried within the interval"
+
+    now[0] += 31
+    assert _up(collector) == 1
+    now[0] += 61
+    assert _up(collector) == 1
+    assert len(attempts) == 2, "a successful login is kept"
+
+
+def test_failed_fetch_reports_down_without_stale_metrics(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("vicare_exporter.metrics.time.time", lambda: now[0])
+    service = create_autospec(ViCareService, instance=True)
+    service.fetch_all_features.return_value = {
+        "data": [
+            {
+                "feature": "heating.boiler.temperature",
+                "gatewayId": "g",
+                "deviceId": "0",
+                "isEnabled": True,
+                "properties": {"value": {"type": "number", "value": 50}},
+            }
+        ]
+    }
+    vicare = SimpleNamespace(
+        devices=[
+            PyViCareDeviceConfig(
+                ViCareDeviceAccessor(123, "serial", "0"), service, "model", "online"
+            )
+        ]
+    )
+    collector = ViCareCollector(
+        vicare=vicare, ignore_devices=[], min_fetch_interval_seconds=60
+    )
+    registry = CollectorRegistry()
+    registry.register(collector)
+    labels = {"gateway_id": "g", "device_id": "0", "installation_id": "123"}
+
+    assert registry.get_sample_value("vicare_up") == 1
+    assert registry.get_sample_value("heating_boiler_temperature_value", labels) == 50
+
+    service.fetch_all_features.side_effect = ConnectionError("API down")
+    now[0] += 61
+
+    assert registry.get_sample_value("vicare_up") == 0
+    assert registry.get_sample_value("heating_boiler_temperature_value", labels) is None
+    assert collector.vicare is vicare, "the session is kept after a failed fetch"

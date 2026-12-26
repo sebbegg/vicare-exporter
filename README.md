@@ -21,10 +21,11 @@ Grafana dashboards. It talks to the Viessmann API through [PyViCare](https://git
    docker run -d --env-file .env -p 9100:9100 vicare-exporter
    ```
 
-4. Check the metrics at `http://localhost:9100/metrics`.
+4. Check the metrics at `http://localhost:9100/metrics`. `vicare_up 1` means the login and the last fetch from
+   the ViCare API worked.
 
 Use the email and password you log in to the **developer portal** with. These can differ from your ViCare app
-login. If the login fails with `PyViCareInvalidCredentialsError`, see
+login. If `vicare_up` is `0` and the log shows `Fetching metrics failed: PyViCareInvalidCredentialsError`, see
 [troubleshooting](docs/viessmann-portal.md#troubleshooting).
 
 ## Documentation

@@ -47,6 +47,12 @@ heating_gas_consumption_heating_year_kWh{device_id="0",gateway_id="123456789",in
 This file alone gives 81 samples. Radiator thermostats and room controls add their own, e.g.
 `trv_temperature_value_celsius` per thermostat.
 
+## `vicare_up`
+
+`vicare_up` is `1` when the login and the last fetch from the ViCare API worked, and `0` otherwise. On a failure
+the exporter keeps running, exports no ViCare metrics and tries again after `VICARE_POLL_INTERVAL`. Alert on it,
+for example with `vicare_up == 0` for 15 minutes.
+
 ## Prometheus
 
 [`example/prometheus.yml`](../example/prometheus.yml) has a scrape config, and

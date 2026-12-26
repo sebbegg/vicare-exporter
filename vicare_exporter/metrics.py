@@ -1,7 +1,8 @@
 import datetime
 import logging
+import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from prometheus_client.core import Metric
@@ -62,26 +63,38 @@ def parse_name_mapping(value: str | None) -> dict[str, str]:
 class ViCareCollector(Collector):
     def __init__(
         self,
-        vicare: PyViCare,
+        vicare: PyViCare | None,
         ignore_devices: list[str],
         min_fetch_interval_seconds: int = 300,
         device_names: dict[str, str] | None = None,
         room_names: dict[str, str] | None = None,
+        login: Callable[[], PyViCare] | None = None,
     ):
+        # without a session, login() creates one on the next fetch, so a failed
+        # login is retried instead of stopping the exporter
         self.vicare = vicare
+        self.login = login
         self.ignore_devices = ignore_devices or []
         # the API doesn't provide the names set in the ViCare app
         self.device_names = device_names or {}
         self.room_names = room_names or {}
         self._data = None
         self._last_fetch = 0
+        self._up = False
+        self._lock = threading.Lock()
         self.min_fetch_interval_seconds = min_fetch_interval_seconds
 
     def collect(self) -> Iterable[Metric]:
         # one family per metric name: devices and components sharing a feature
         # must not repeat its HELP/TYPE lines
         families: dict[tuple[str, str], GaugeMetricFamily] = {}
-        for installation_id, features in self._fetch_features().items():
+        data = self._fetch_features()
+        yield GaugeMetricFamily(
+            "vicare_up",
+            "1 if the last login and fetch from the ViCare API succeeded, else 0",
+            value=1 if self._up else 0,
+        )
+        for installation_id, features in data.items():
             for feature in features.get("data", []):
                 for name, unit, labels, value in self._extract_feature_metrics(
                     feature, installation_id=installation_id
@@ -140,27 +153,44 @@ class ViCareCollector(Collector):
             yield name, unit or "", labels, value
 
     def _fetch_features(self) -> dict[str, dict[str, Any]]:
-        now = time.time()
+        # scrapes and the first fetch at start may run in parallel
+        with self._lock:
+            now = time.time()
+            if (
+                self._data is not None
+                and (now - self._last_fetch) <= self.min_fetch_interval_seconds
+            ):
+                LOGGER.debug(
+                    "Yielding metrics cached at %s",
+                    datetime.datetime.fromtimestamp(self._last_fetch),
+                )
+                return self._data
 
-        if (
-            self._data is None
-            or (now - self._last_fetch) > self.min_fetch_interval_seconds
-        ):
             LOGGER.info("Fetching metrics")
+            # also on failure: retry only after the interval, so a wrong
+            # password doesn't hit the login on every scrape
             self._last_fetch = now
-            # all devices of an installation share its id: merge their features
-            data: dict[str, dict[str, Any]] = {}
-            for device in self.vicare.devices:
-                if device.device_id in self.ignore_devices:
-                    continue
-                features = device.service.fetch_all_features(device.accessor)
-                installation = data.setdefault(str(device.accessor.id), {"data": []})
-                installation["data"].extend(features.get("data", []))
-            self._data = data
-        else:
-            LOGGER.debug(
-                "Yielding metrics cached at %s",
-                datetime.datetime.fromtimestamp(self._last_fetch),
-            )
+            try:
+                self._data = self._fetch_all_devices()
+                self._up = True
+            except Exception as e:
+                LOGGER.error("Fetching metrics failed: %s: %s", type(e).__name__, e)
+                LOGGER.debug("Fetching metrics failed", exc_info=True)
+                self._data = {}
+                self._up = False
+            return self._data
 
-        return self._data
+    def _fetch_all_devices(self) -> dict[str, dict[str, Any]]:
+        if self.vicare is None:
+            if self.login is None:
+                raise RuntimeError("No ViCare session and no login configured")
+            self.vicare = self.login()
+        # all devices of an installation share its id: merge their features
+        data: dict[str, dict[str, Any]] = {}
+        for device in self.vicare.devices:
+            if device.device_id in self.ignore_devices:
+                continue
+            features = device.service.fetch_all_features(device.accessor)
+            installation = data.setdefault(str(device.accessor.id), {"data": []})
+            installation["data"].extend(features.get("data", []))
+        return data

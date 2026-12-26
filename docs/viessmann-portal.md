@@ -23,6 +23,9 @@ result of a login can change from one attempt to the next.
 
 ## Troubleshooting
 
+A failed login doesn't stop the exporter: it logs `Fetching metrics failed: <error>`, reports `vicare_up 0` and
+tries again after `VICARE_POLL_INTERVAL`. The error names the cause:
+
 | Symptom                                                                    | Cause                                                                                                                         |
 |----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | `PyViCareInvalidConfigurationError`                                        | The client ID is unknown.                                                                                                     |
