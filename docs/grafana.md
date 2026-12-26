@@ -3,13 +3,21 @@
 [`dashboards/vicare.json`](../dashboards/vicare.json) is an example dashboard for the exporter's metrics. It needs
 Grafana 11 or newer and a Prometheus data source that scrapes the exporter.
 
-| Row                  | Panels                                                                                        |
-|----------------------|-----------------------------------------------------------------------------------------------|
-| Overview             | API status, devices up, outside, supply and hot water temperature, burner, open windows      |
-| Rooms                | measured temperature, difference to the normal target, normal and reduced target, windows     |
-| Thermostats          | target temperature, Zigbee signal, device status over time                                    |
-| Boiler and hot water | temperatures, burner modulation, burner starts per hour, operating program and mode           |
-| Energy               | gas and power consumption of the day, gas this week, month and year                           |
+| Row                              | Panels                                                                              |
+|----------------------------------|-------------------------------------------------------------------------------------|
+| Overview                         | outside, supply and hot water temperature, burner, open windows, devices up, API    |
+| Rooms                            | measured temperature over time and now                                              |
+| Boiler and hot water             | temperatures, burner modulation, burner starts per hour, operating program and mode |
+| Heating curve                    | slope, shift, room setpoint, measured supply vs. the supply the curve asks for      |
+| Energy                           | gas and power consumption of the day, gas this week, month and year                 |
+| Target temperatures (collapsed)  | room and thermostat targets, difference to the normal target                        |
+| Windows and devices (collapsed)  | window state, Zigbee link quality, device status over time                          |
+
+The heating curve panel calculates the supply temperature with the formula commonly used for Viessmann controllers:
+`supply = setpoint + shift - slope * d * (1.4347 + 0.021 * d + 247.9e-6 * d²)` with `d = outside - setpoint`. It is
+an approximation; while the boiler heats hot water, the measured supply differs.
+
+Tooltips show only the series under the mouse.
 
 The dashboard expects the `vicare_` prefix (`VICARE_METRIC_PREFIX=true`). If your exporter runs without it, clear
 the **Metric prefix** variable at the top of the dashboard; save the dashboard to keep that setting.
