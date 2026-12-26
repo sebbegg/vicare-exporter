@@ -19,7 +19,8 @@ UNITS = {"kilowattHour": "kWh"}
 # the gateway's own features come without deviceId
 GATEWAY_DEVICE_ID = "gateway"
 
-# every metric starts with this, so they are easy to find, e.g. in Grafana Explore
+# optional prefix for the feature metrics (VICARE_METRIC_PREFIX), so all metrics
+# are easy to find, e.g. in Grafana Explore; vicare_up and vicare_device_up have it
 METRIC_PREFIX = "vicare_"
 
 PROPERTY_NAMES = [
@@ -77,11 +78,14 @@ class ViCareCollector(Collector):
         device_names: dict[str, str] | None = None,
         room_names: dict[str, str] | None = None,
         login: Callable[[], PyViCare] | None = None,
+        metric_prefix: bool = False,
     ):
         # without a session, login() creates one on the next fetch, so a failed
         # login is retried instead of stopping the exporter
         self.vicare = vicare
         self.login = login
+        # off by default, so existing dashboards and alerts keep working
+        self._feature_prefix = METRIC_PREFIX if metric_prefix else ""
         self.ignore_devices = ignore_devices or []
         # the API doesn't provide the names set in the ViCare app
         self.device_names = device_names or {}
@@ -175,7 +179,7 @@ class ViCareCollector(Collector):
             prop = properties[property_name]
             value = prop["value"]
             unit = UNITS.get(prop.get("unit"), prop.get("unit"))
-            name = f"{METRIC_PREFIX}{metric_name}_{property_name}"
+            name = f"{self._feature_prefix}{metric_name}_{property_name}"
 
             # pick only the latest/current aggregation window as metric
             if property_name in {"day", "week", "month", "year"} and isinstance(

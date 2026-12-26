@@ -29,6 +29,7 @@ if __name__ == "__main__":
     ignore_devices = os.getenv("VICARE_IGNORE_DEVICE_IDS", GATEWAY_DEVICE_ID).split(",")
     device_names = parse_name_mapping(os.getenv("VICARE_DEVICE_NAMES"))
     room_names = parse_name_mapping(os.getenv("VICARE_ROOM_NAMES"))
+    metric_prefix = os.getenv("VICARE_METRIC_PREFIX", "false").strip().lower() == "true"
 
     LOGGER.setLevel(log_level)
 
@@ -55,6 +56,7 @@ if __name__ == "__main__":
         device_names=device_names,
         room_names=room_names,
         login=login,
+        metric_prefix=metric_prefix,
     )
     LOGGER.info(f"Start serving metrics on port {metrics_port}")
     LOGGER.info(f"Polling vicare features for user {username} every {interval} seconds")
