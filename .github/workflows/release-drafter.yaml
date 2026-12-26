@@ -1,0 +1,22 @@
+---
+name: release-drafter
+
+permissions: read-all
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  update-release-draft:
+    permissions:
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Update release draft
+        uses: release-drafter/release-drafter@v8
+        with:
+          commitish: main

@@ -1,0 +1,61 @@
+---
+# Release notes and version come from the conventional commit titles of the merged PRs
+# (feat: minor, fix and everything else: patch, "!" or "breaking" label: major).
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: '💥 Breaking Changes'
+    semver-increment: 'major'
+    exclusive: true
+    when:
+      - conventional:
+          breaking: true
+      - label: 'breaking'
+  - title: '🚀 Features'
+    semver-increment: 'minor'
+    exclusive: true
+    when:
+      - conventional:
+          type: 'feat'
+      - labels:
+          - 'feature'
+          - 'enhancement'
+  - title: '🐛 Bug Fixes'
+    exclusive: true
+    when:
+      - conventional:
+          type: 'fix'
+      - labels:
+          - 'fix'
+          - 'bug'
+  - title: '⬆️ Dependencies'
+    collapse-after: 5
+    exclusive: true
+    when:
+      label: 'dependencies'
+  - title: '🧹 Maintenance'
+    exclusive: true
+    when:
+      conventional:
+        types:
+          - 'chore'
+          - 'ci'
+          - 'build'
+          - 'docs'
+          - 'refactor'
+          - 'test'
+          - 'perf'
+          - 'style'
+  - type: 'pre-exclude'
+    when:
+      label: 'skip-changelog'
+  - type: 'version-resolver'
+    semver-increment: 'patch'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE) $CHANGE_AUTHORS'
+change-title-escapes: '\<*_&'
+template: |
+  ## Changes
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION

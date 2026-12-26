@@ -1,11 +1,13 @@
 import datetime
 import logging
 import time
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from prometheus_client.core import Metric
 from prometheus_client.metrics_core import GaugeMetricFamily
 from prometheus_client.registry import Collector
+from prometheus_client.samples import Sample
 from PyViCare.PyViCare import PyViCare
 
 LOGGER = logging.getLogger("vicare_exporter")
@@ -28,7 +30,7 @@ PROPERTY_NAMES = [
 ]
 
 
-def _extract_component_id(feature_name) -> tuple[Optional[str], Optional[str], str]:
+def _extract_component_id(feature_name) -> tuple[str | None, str | None, str]:
     parts = feature_name.split(".")
     prev = parts[0]
     for i, part in enumerate(parts[1:], start=1):
@@ -42,29 +44,58 @@ def _extract_component_id(feature_name) -> tuple[Optional[str], Optional[str], s
     return None, None, "_".join(parts)
 
 
+def parse_name_mapping(value: str | None) -> dict[str, str]:
+    """Parse "ID=Name,ID=Name" into a dict, e.g. for room or device names."""
+    mapping = {}
+    for entry in (value or "").split(","):
+        if not entry.strip():
+            continue
+        key, sep, name = (part.strip() for part in entry.partition("="))
+        if not sep or not key or not name:
+            raise ValueError(
+                f"Invalid name mapping entry {entry.strip()!r}, use ID=Name"
+            )
+        mapping[key] = name
+    return mapping
+
+
 class ViCareCollector(Collector):
     def __init__(
         self,
         vicare: PyViCare,
         ignore_devices: list[str],
         min_fetch_interval_seconds: int = 300,
+        device_names: dict[str, str] | None = None,
+        room_names: dict[str, str] | None = None,
     ):
         self.vicare = vicare
         self.ignore_devices = ignore_devices or []
+        # the API doesn't provide the names set in the ViCare app
+        self.device_names = device_names or {}
+        self.room_names = room_names or {}
         self._data = None
         self._last_fetch = 0
         self.min_fetch_interval_seconds = min_fetch_interval_seconds
 
     def collect(self) -> Iterable[Metric]:
+        # one family per metric name: devices and components sharing a feature
+        # must not repeat its HELP/TYPE lines
+        families: dict[tuple[str, str], GaugeMetricFamily] = {}
         for installation_id, features in self._fetch_features().items():
             for feature in features.get("data", []):
-                yield from self._extract_feature_metrics(
+                for name, unit, labels, value in self._extract_feature_metrics(
                     feature, installation_id=installation_id
-                )
+                ):
+                    family = families.get((name, unit))
+                    if family is None:
+                        family = GaugeMetricFamily(name, name, unit=unit)
+                        families[(name, unit)] = family
+                    family.samples.append(Sample(family.name, labels, value))
+        yield from families.values()
 
     def _extract_feature_metrics(
         self, feature: dict, installation_id: str
-    ) -> Iterable[GaugeMetricFamily]:
+    ) -> Iterable[tuple[str, str, dict[str, str], float]]:
         properties = feature.get("properties")
 
         # check if this is a heating circuit/burners or other "enumerated" metric
@@ -77,18 +108,24 @@ class ViCareCollector(Collector):
             if property_name not in properties:
                 continue
 
-            labels = dict(
-                gateway_id=feature["gatewayId"],
-                device_id=feature.get("deviceId", "none"),
-                installation_id=installation_id,
-            )
+            labels = {
+                "gateway_id": feature["gatewayId"],
+                "device_id": feature.get("deviceId", "none"),
+                "installation_id": installation_id,
+            }
             if component_label:
                 labels[component_label] = component_id
+            if device_name := self.device_names.get(labels["device_id"]):
+                labels["device_name"] = device_name
+            if component_label == "rooms_id" and (
+                room_name := self.room_names.get(component_id)
+            ):
+                labels["room_name"] = room_name
 
             prop = properties[property_name]
             value = prop["value"]
             unit = UNITS.get(prop.get("unit"), prop.get("unit"))
-            name = "_".join((metric_name, property_name))
+            name = f"{metric_name}_{property_name}"
 
             # pick only the latest/current aggregation window as metric
             if property_name in {"day", "week", "month", "year"} and isinstance(
@@ -100,11 +137,7 @@ class ViCareCollector(Collector):
                 labels["value"] = value
                 value = 1
 
-            metric_family = GaugeMetricFamily(
-                name, name, labels=list(labels), unit=unit
-            )
-            metric_family.add_metric(list(labels.values()), value)
-            yield metric_family
+            yield name, unit or "", labels, value
 
     def _fetch_features(self) -> dict[str, dict[str, Any]]:
         now = time.time()
@@ -115,11 +148,15 @@ class ViCareCollector(Collector):
         ):
             LOGGER.info("Fetching metrics")
             self._last_fetch = now
-            self._data = {
-                str(device.service.accessor.id): device.service.fetch_all_features()
-                for device in self.vicare.devices
-                if device.device_id not in self.ignore_devices
-            }
+            # all devices of an installation share its id: merge their features
+            data: dict[str, dict[str, Any]] = {}
+            for device in self.vicare.devices:
+                if device.device_id in self.ignore_devices:
+                    continue
+                features = device.service.fetch_all_features(device.accessor)
+                installation = data.setdefault(str(device.accessor.id), {"data": []})
+                installation["data"].extend(features.get("data", []))
+            self._data = data
         else:
             LOGGER.debug(
                 "Yielding metrics cached at %s",
