@@ -65,6 +65,18 @@ func TestParseDotEnvLikePythonDotenv(t *testing.T) {
 	}
 }
 
+// A key without = is set without a value: python-dotenv exports nothing for it,
+// also not an earlier assignment, and ${KEY:-default} resolves to empty.
+func TestKeyWithoutValueLikePythonDotenv(t *testing.T) {
+	src := "OLD=old\nOLD\nBARE\nREF=${BARE:-fallback}\n"
+
+	values, invalid := ParseDotEnv(src, func(string) (string, bool) { return "", false })
+
+	if want := map[string]string{"REF": ""}; !maps.Equal(values, want) || len(invalid) != 0 {
+		t.Errorf("values = %q, invalid lines = %v, want %q and none", values, invalid, want)
+	}
+}
+
 func TestLoadDotEnvFromAParentDirectoryKeepsSetVariables(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("VICARE_TEST_A=from-file\nVICARE_TEST_B=from-file\n"), 0o600); err != nil {

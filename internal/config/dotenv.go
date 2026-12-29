@@ -150,6 +150,8 @@ func decodeEscapes(re *regexp.Regexp, s string) string {
 func ParseDotEnv(content string, lookup func(string) (string, bool)) (map[string]string, []int) {
 	r := &dotenvReader{s: strings.TrimPrefix(content, "\ufeff"), line: 1}
 	values := map[string]string{}
+	// keys without =: set without a value, they resolve to empty and aren't exported
+	valueless := map[string]bool{}
 	var invalid []int
 	for r.pos < len(r.s) {
 		startLine := r.line
@@ -160,12 +162,21 @@ func ParseDotEnv(content string, lookup func(string) (string, bool)) (map[string
 			_, _ = r.read(dotenvRestOfLine)
 			continue
 		}
-		if key == "" || !hasValue {
+		if key == "" {
 			continue
 		}
+		if !hasValue {
+			delete(values, key)
+			valueless[key] = true
+			continue
+		}
+		delete(valueless, key)
 		values[key] = expandVariables(value, func(name string) (string, bool) {
 			if v, ok := lookup(name); ok {
 				return v, true
+			}
+			if valueless[name] {
+				return "", true
 			}
 			v, ok := values[name]
 			return v, ok
