@@ -45,6 +45,9 @@ func run() error {
 	logHandler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})
 	logger := slog.New(logHandler)
 	slog.SetDefault(logger)
+	for _, warning := range cfg.Warnings {
+		logger.Warn(warning)
+	}
 	for _, line := range invalidLines {
 		logger.Warn("Skipped a statement in the .env file it couldn't parse", "file", dotenv, "line", line)
 	}
@@ -61,7 +64,6 @@ func run() error {
 		PollInterval:    cfg.PollInterval,
 		DeviceNames:     cfg.DeviceNames,
 		RoomNames:       cfg.RoomNames,
-		MetricPrefix:    cfg.MetricPrefix,
 		Logger:          logger,
 	})
 

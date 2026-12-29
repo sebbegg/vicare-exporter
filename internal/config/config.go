@@ -25,9 +25,11 @@ type Config struct {
 
 	IgnoreDeviceIDs []string
 	// the API doesn't provide the names set in the ViCare app
-	DeviceNames  map[string]string
-	RoomNames    map[string]string
-	MetricPrefix bool
+	DeviceNames map[string]string
+	RoomNames   map[string]string
+
+	// settings that have no effect anymore, to log at start
+	Warnings []string
 }
 
 // Load reads the configuration through lookup, which is os.LookupEnv outside of tests.
@@ -44,8 +46,10 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		Username:  get("VICARE_USERNAME", ""),
 		Password:  get("VICARE_PASSWORD", ""),
 		TokenFile: get("VICARE_TOKEN_FILE", ".vicare_token"),
-		// true only for "true", as before
-		MetricPrefix: strings.EqualFold(strings.TrimSpace(get("VICARE_METRIC_PREFIX", "false")), "true"),
+	}
+	if _, ok := lookup("VICARE_METRIC_PREFIX"); ok {
+		cfg.Warnings = append(cfg.Warnings,
+			"VICARE_METRIC_PREFIX has no effect anymore: all metrics start with vicare_, remove it")
 	}
 
 	var errs []error

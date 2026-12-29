@@ -14,8 +14,8 @@ import (
 	"github.com/monotek/vicare-exporter/internal/vicare"
 )
 
-// metricPrefix optionally prefixes the feature metrics, so all metrics are easy to
-// find, e.g. in Grafana Explore; vicare_up and vicare_device_up always have it.
+// metricPrefix starts every feature metric, like vicare_up and vicare_device_up,
+// so all metrics are easy to find, e.g. in Grafana Explore.
 const metricPrefix = "vicare_"
 
 var units = map[string]string{"kilowattHour": "kWh"}
@@ -49,7 +49,6 @@ type Options struct {
 	PollInterval time.Duration
 	DeviceNames  map[string]string
 	RoomNames    map[string]string
-	MetricPrefix bool
 	Logger       *slog.Logger
 	Now          func() time.Time
 }
@@ -58,7 +57,6 @@ type Options struct {
 type Collector struct {
 	api    API
 	opts   Options
-	prefix string
 	logger *slog.Logger
 
 	// mu serializes fetches, so parallel scrapes share one
@@ -95,11 +93,7 @@ func New(api API, opts Options) *Collector {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
-	c := &Collector{api: api, opts: opts, logger: opts.Logger}
-	if opts.MetricPrefix {
-		c.prefix = metricPrefix
-	}
-	return c
+	return &Collector{api: api, opts: opts, logger: opts.Logger}
 }
 
 // Describe sends nothing: the metrics depend on the devices, so the collector is
@@ -324,7 +318,7 @@ func (c *Collector) featureMetrics(installationID string, f vicare.Feature) []me
 			continue
 		}
 
-		name := c.prefix + baseName + "_" + property
+		name := metricPrefix + baseName + "_" + property
 		// the name without the unit, as the Python exporter had it
 		help := name
 		unit := prop.Unit

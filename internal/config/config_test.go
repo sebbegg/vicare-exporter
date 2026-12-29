@@ -51,8 +51,8 @@ func TestLoadDefaults(t *testing.T) {
 	if len(cfg.DeviceNames) != 0 || len(cfg.RoomNames) != 0 {
 		t.Errorf("names = %v %v, want none", cfg.DeviceNames, cfg.RoomNames)
 	}
-	if cfg.MetricPrefix {
-		t.Error("MetricPrefix = true, want false")
+	if len(cfg.Warnings) != 0 {
+		t.Errorf("Warnings = %q, want none", cfg.Warnings)
 	}
 }
 
@@ -65,7 +65,6 @@ func TestLoadAllVariables(t *testing.T) {
 	env["VICARE_IGNORE_DEVICE_IDS"] = "gateway,0"
 	env["VICARE_DEVICE_NAMES"] = "zigbee-1=Kitchen radiator"
 	env["VICARE_ROOM_NAMES"] = "1=Bedroom,9=Bathroom"
-	env["VICARE_METRIC_PREFIX"] = " True "
 
 	cfg, err := Load(lookup(env))
 	if err != nil {
@@ -87,9 +86,6 @@ func TestLoadAllVariables(t *testing.T) {
 	if !maps.Equal(cfg.RoomNames, map[string]string{"1": "Bedroom", "9": "Bathroom"}) {
 		t.Errorf("RoomNames = %v", cfg.RoomNames)
 	}
-	if !cfg.MetricPrefix {
-		t.Error("MetricPrefix = false, want true")
-	}
 }
 
 // as in the Python exporter, where a negative interval fetched on every scrape
@@ -104,6 +100,25 @@ func TestNegativeIntervalFetchesOnEveryScrape(t *testing.T) {
 
 	if cfg.PollInterval != 0 {
 		t.Errorf("PollInterval = %v, want 0", cfg.PollInterval)
+	}
+}
+
+// The prefix isn't configurable anymore: all metrics start with vicare_.
+func TestMetricPrefixVariableOnlyWarns(t *testing.T) {
+	for _, value := range []string{"true", "false"} {
+		t.Run(value, func(t *testing.T) {
+			env := required()
+			env["VICARE_METRIC_PREFIX"] = value
+
+			cfg, err := Load(lookup(env))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(cfg.Warnings) != 1 || !strings.Contains(cfg.Warnings[0], "VICARE_METRIC_PREFIX") {
+				t.Errorf("Warnings = %q, want one about VICARE_METRIC_PREFIX", cfg.Warnings)
+			}
+		})
 	}
 }
 

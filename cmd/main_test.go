@@ -35,13 +35,13 @@ func TestMetricNamesFollowTheNegotiatedEscaping(t *testing.T) {
 		accept string
 		want   []string
 	}{
-		"no Accept header": {"", []string{`heating_flow_value_liter_hour{device_id="0",gateway_id="g",installation_id="1"} 300`}},
-		"Prometheus 2":     {"text/plain;version=0.0.4;q=0.5", []string{`heating_flow_value_liter_hour{`}},
+		"no Accept header": {"", []string{`vicare_heating_flow_value_liter_hour{device_id="0",gateway_id="g",installation_id="1"} 300`}},
+		"Prometheus 2":     {"text/plain;version=0.0.4;q=0.5", []string{`vicare_heating_flow_value_liter_hour{`}},
 		"Prometheus 3": {
 			"application/openmetrics-text;version=1.0.0;escaping=allow-utf-8;q=0.6,application/openmetrics-text;version=0.0.1;q=0.5,text/plain;version=1.0.0;escaping=allow-utf-8;q=0.4,text/plain;version=0.0.4;q=0.3,*/*;q=0.2",
-			[]string{`{"heating_flow_value_liter/hour",device_id="0",gateway_id="g",installation_id="1"} 300`, "# EOF"},
+			[]string{`{"vicare_heating_flow_value_liter/hour",device_id="0",gateway_id="g",installation_id="1"} 300`, "# EOF"},
 		},
-		"text with UTF-8": {"text/plain;version=1.0.0;escaping=allow-utf-8", []string{`{"heating_flow_value_liter/hour",`}},
+		"text with UTF-8": {"text/plain;version=1.0.0;escaping=allow-utf-8", []string{`{"vicare_heating_flow_value_liter/hour",`}},
 	}
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(collector.New(flowAPI{}, collector.Options{Logger: slog.New(slog.DiscardHandler)}))

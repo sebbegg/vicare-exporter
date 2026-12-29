@@ -20,9 +20,6 @@ approximation; while the boiler heats hot water, the measured supply differs.
 
 Tooltips show only the series under the mouse.
 
-The dashboard expects the `vicare_` prefix (`VICARE_METRIC_PREFIX=true`). If your exporter runs without it, clear
-the **Metric prefix** variable at the top of the dashboard; save the dashboard to keep that setting.
-
 Rooms and thermostats are shown with the names from `VICARE_ROOM_NAMES` and `VICARE_DEVICE_NAMES`; unmapped ones
 show as `room <id>` or their device ID. See [Names](configuration.md#names).
 

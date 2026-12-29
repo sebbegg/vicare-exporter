@@ -78,9 +78,10 @@ anonymized, to `internal/collector/testdata`, e.g. to add a device type to the t
 
 ## Upgrading from the Python version
 
-Earlier releases were written in Python. The Go version is a drop-in replacement: the `VICARE_*` variables,
-metric names, labels and values stay the same. What changes:
+Earlier releases were written in Python. The `VICARE_*` variables, labels and values stay the same. What changes:
 
+- **All metrics start with `vicare_`**, as with `VICARE_METRIC_PREFIX=true` before. The prefix isn't configurable
+  anymore: if you used the metrics without it, update your queries and alerts, see [Prefix](docs/metrics.md#prefix).
 - The token file is stored as JSON. The Python version's token file can't be read: the exporter logs in once
   and replaces it.
 - The runtime metrics are `go_*` instead of `python_*`; the `process_*` metrics stay.
