@@ -8,22 +8,30 @@ import (
 	"strings"
 )
 
+// Python's \s also matches Unicode whitespace, Go's only ASCII: these classes
+// are Python's \s, and \s without line breaks.
+const (
+	pySpace = `\t-\r\x1c-\x1f\x85\p{Z}`
+	pyBlank = `\t\v\f\x1c-\x1f\x85\p{Z}`
+)
+
 // The .env parser follows python-dotenv, which the Python exporter used, so the
 // same file gives the same values: only ${NAME} and ${NAME:-default} are
 // expanded, a $ on its own stays, e.g. in a password.
 var (
-	dotenvMultilineWhitespace = regexp.MustCompile(`^[\s\v]*`)
-	dotenvWhitespace          = regexp.MustCompile(`^[ \t\f\v]*`)
-	dotenvExport              = regexp.MustCompile(`^(?:export[ \t\f\v]+)?`)
+	dotenvMultilineWhitespace = regexp.MustCompile(`^[` + pySpace + `]*`)
+	dotenvWhitespace          = regexp.MustCompile(`^[` + pyBlank + `]*`)
+	dotenvExport              = regexp.MustCompile(`^(?:export[` + pyBlank + `]+)?`)
 	dotenvSingleQuotedKey     = regexp.MustCompile(`^'([^']+)'`)
-	dotenvUnquotedKey         = regexp.MustCompile(`^([^=#\s\v]+)`)
-	dotenvEqualSign           = regexp.MustCompile(`^(=[ \t\f\v]*)`)
+	dotenvUnquotedKey         = regexp.MustCompile(`^([^=#` + pySpace + `]+)`)
+	dotenvEqualSign           = regexp.MustCompile(`^(=[` + pyBlank + `]*)`)
 	dotenvSingleQuotedValue   = regexp.MustCompile(`(?s)^'((?:\\.|[^'\\])*)'`)
 	dotenvDoubleQuotedValue   = regexp.MustCompile(`(?s)^"((?:\\.|[^"\\])*)"`)
 	dotenvUnquotedValue       = regexp.MustCompile(`^([^\r\n]*)`)
-	dotenvInlineComment       = regexp.MustCompile(`[\s\v]+#.*`)
-	dotenvComment             = regexp.MustCompile(`^(?:[ \t\f\v]*#[^\r\n]*)?`)
-	dotenvEndOfLine           = regexp.MustCompile(`^[ \t\f\v]*(?:\r\n|\n|\r|$)`)
+	dotenvInlineComment       = regexp.MustCompile(`[` + pySpace + `]+#.*`)
+	dotenvComment             = regexp.MustCompile(`^(?:[` + pyBlank + `]*#[^\r\n]*)?`)
+	dotenvEndOfLine           = regexp.MustCompile(`^[` + pyBlank + `]*(?:\r\n|\n|\r|$)`)
+	dotenvTrailingSpace       = regexp.MustCompile(`[` + pySpace + `]+$`)
 	dotenvRestOfLine          = regexp.MustCompile(`^[^\r\n]*(?:\r\n|\n|\r)?`)
 	dotenvDoubleQuoteEscapes  = regexp.MustCompile(`\\[\\'"abfnrtv]`)
 	dotenvSingleQuoteEscapes  = regexp.MustCompile(`\\[\\']`)
@@ -134,7 +142,7 @@ func (r *dotenvReader) value() (string, error) {
 	if strings.Contains(value, "#") {
 		value = dotenvInlineComment.ReplaceAllString(value, "")
 	}
-	return strings.TrimRight(value, " \t\n\r\f\v"), nil
+	return dotenvTrailingSpace.ReplaceAllString(value, ""), nil
 }
 
 func decodeEscapes(re *regexp.Regexp, s string) string {
