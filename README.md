@@ -64,16 +64,17 @@ Publishing the draft creates the `v*` tag, and the `release` workflow then build
 
 ## Development
 
-The exporter is written in Go:
+The exporter is written in Go. `make help` lists the tasks:
 
 ```sh
-go test ./...
-golangci-lint run
-go run ./cmd
+make check
+make run
+make image
 ```
 
-`go run ./cmd/get-test-data` fetches the features of your devices with the same configuration and writes them,
-anonymized, to `internal/collector/testdata`, e.g. to add a device type to the tests.
+`make check` runs `go vet`, the tests and golangci-lint, as CI does. `make test-data` fetches the features of your
+devices with the same configuration and writes them, anonymized, to `internal/collector/testdata`, e.g. to add a
+device type to the tests.
 
 ## Upgrading from the Python version
 
