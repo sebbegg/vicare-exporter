@@ -2,4 +2,4 @@
 .vicare_token
 .env
 test-results.xml
-/vicare-exporter
+/bin/

@@ -1,7 +1,8 @@
 SHELL       := /bin/bash
 .SHELLFLAGS := -ec
 
-BINARY    := vicare-exporter
+BIN_DIR   := bin
+BINARY    := $(BIN_DIR)/vicare-exporter
 DEV_IMAGE ?= vicare-exporter:dev
 
 # the same golangci-lint as CI (.github/workflows/ci.yaml)
@@ -20,7 +21,7 @@ help: ## Show this help (all available targets)
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: build
-build: ## Build the exporter binary (./vicare-exporter)
+build: ## Build the exporter binary (bin/vicare-exporter)
 	go build -trimpath -o $(BINARY) ./cmd
 
 # The exporter reads VICARE_* from the environment and from a .env file in the
@@ -67,5 +68,5 @@ check: ## Full pre-PR check: vet, tests and lint
 	@$(MAKE) --no-print-directory lint
 
 .PHONY: clean
-clean: ## Remove the built binary and test results
-	rm -f $(BINARY) test-results.xml
+clean: ## Remove bin/ and the test results
+	rm -rf $(BIN_DIR) test-results.xml
