@@ -1,7 +1,9 @@
 # ViCare Prometheus Exporter
 
 vicare-exporter exports the features of your Viessmann appliances as Prometheus metrics, e.g. for your own
-Grafana dashboards. It is a single Go binary that talks to the Viessmann API directly.
+Grafana dashboards. It is a reimplementation in Go of the Python exporter
+[sebbegg/vicare-exporter](https://github.com/sebbegg/vicare-exporter): a single binary that talks to the Viessmann
+API directly.
 
 ## Quick start
 
@@ -76,7 +78,8 @@ make image
 
 ## Upgrading from the Python version
 
-Earlier releases were written in Python. The `VICARE_*` variables, labels and values stay the same. What changes:
+Earlier releases were the Python exporter of [sebbegg/vicare-exporter](https://github.com/sebbegg/vicare-exporter).
+The `VICARE_*` variables, labels and values stay the same. What changes:
 
 - **All metrics start with `vicare_`**, as with `VICARE_METRIC_PREFIX=true` before. The prefix isn't configurable
   anymore: if you used the metrics without it, update your queries and alerts, see [Prefix](docs/metrics.md#prefix).
