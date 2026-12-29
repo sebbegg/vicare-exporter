@@ -108,11 +108,11 @@ func TestUnicodeWhitespaceLikePythonDotenv(t *testing.T) {
 // A key without = is set without a value: python-dotenv exports nothing for it,
 // also not an earlier assignment, and ${KEY:-default} resolves to empty.
 func TestKeyWithoutValueLikePythonDotenv(t *testing.T) {
-	src := "OLD=old\nOLD\nBARE\nREF=${BARE:-fallback}\n"
+	src := "OLD=old\nOLD\nBARE\nREF=${BARE:-fallback}\nSELF\nSELF=${SELF:-fallback}\nWRAP\nWRAP=x${WRAP}y\n"
 
 	values, invalid := ParseDotEnv(src, func(string) (string, bool) { return "", false })
 
-	if want := map[string]string{"REF": ""}; !maps.Equal(values, want) || len(invalid) != 0 {
+	if want := map[string]string{"REF": "", "SELF": "", "WRAP": "xy"}; !maps.Equal(values, want) || len(invalid) != 0 {
 		t.Errorf("values = %q, invalid lines = %v, want %q and none", values, invalid, want)
 	}
 }

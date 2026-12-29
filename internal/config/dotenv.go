@@ -178,7 +178,7 @@ func ParseDotEnv(content string, lookup func(string) (string, bool)) (map[string
 			valueless[key] = true
 			continue
 		}
-		delete(valueless, key)
+		// resolved before the key counts as set: ${KEY} sees its earlier binding
 		values[key] = expandVariables(value, func(name string) (string, bool) {
 			if v, ok := lookup(name); ok {
 				return v, true
@@ -189,6 +189,7 @@ func ParseDotEnv(content string, lookup func(string) (string, bool)) (map[string
 			v, ok := values[name]
 			return v, ok
 		})
+		delete(valueless, key)
 	}
 	return values, invalid
 }
