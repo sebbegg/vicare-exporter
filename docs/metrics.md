@@ -77,6 +77,5 @@ devices of a gateway are ignored is its call skipped.
 
 ## Prometheus
 
-[`docs/example/prometheus.yml`](example/prometheus.yml) has a scrape config, and
-[`docker-compose.yaml`](../docker-compose.yaml) starts the exporter together with Prometheus and Grafana.
+[`docs/example/prometheus.yml`](example/prometheus.yml) has a scrape config.
 Scraping more often than `VICARE_POLL_INTERVAL` is fine: scrapes in between get the cached values.
