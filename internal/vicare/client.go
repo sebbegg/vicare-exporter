@@ -250,8 +250,11 @@ func (c *Client) get(ctx context.Context, path string, retry bool) (json.RawMess
 	}
 	decodeErr := json.Unmarshal(body, &answer)
 
-	// e.g. a token revoked or expired before its time: log in again once
-	if retry && (resp.StatusCode == http.StatusUnauthorized || answer.Err == "EXPIRED TOKEN") {
+	// e.g. a token revoked or expired before its time: log in again once.
+	// The API may report the rejection only in the body, with HTTP 200.
+	rejected := resp.StatusCode == http.StatusUnauthorized ||
+		answer.StatusCode == http.StatusUnauthorized || answer.Err == "EXPIRED TOKEN"
+	if retry && rejected {
 		c.logger.Info("Token rejected, logging in again")
 		c.token = nil
 		return c.get(ctx, path, false)

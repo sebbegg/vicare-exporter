@@ -35,7 +35,9 @@ type fakeViessmann struct {
 	authorizeStatus int
 	// the API answers a rejected token with this body
 	rejectedBody string
-	features     string
+	// rejectedStatus is the HTTP status of a rejection, 401 by default
+	rejectedStatus int
+	features       string
 }
 
 func newFakeViessmann(t *testing.T) (*fakeViessmann, *httptest.Server) {
@@ -110,7 +112,7 @@ func (f *fakeViessmann) api(w http.ResponseWriter, r *http.Request) {
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !f.valid[token] {
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusUnauthorized)
+		w.WriteHeader(cmp.Or(f.rejectedStatus, http.StatusUnauthorized))
 		_, _ = io.WriteString(w, cmp.Or(f.rejectedBody, `{"statusCode":401,"error":"EXPIRED TOKEN"}`))
 		return
 	}
@@ -216,6 +218,11 @@ func TestNewLoginWhenTheStoredTokenCannotBeUsed(t *testing.T) {
 		"token rejected without a JSON answer": func(t *testing.T, fake *fakeViessmann, path string) {
 			writeToken(t, path, "revoked", time.Now().Add(time.Hour))
 			fake.rejectedBody = "<html>Unauthorized</html>"
+		},
+		"token rejected only in the answer's body": func(t *testing.T, fake *fakeViessmann, path string) {
+			writeToken(t, path, "revoked", time.Now().Add(time.Hour))
+			fake.rejectedStatus = http.StatusOK
+			fake.rejectedBody = `{"statusCode":401,"error":"UNAUTHORIZED"}`
 		},
 	}
 	for name, setup := range tests {
