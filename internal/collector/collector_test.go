@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -337,6 +338,45 @@ func TestFailedLoginKeepsServingAndRetriesAfterTheInterval(t *testing.T) {
 	clk.Advance(61 * time.Second)
 	if up(t, reg) != 1 || api.logins != 2 {
 		t.Errorf("vicare_up = %v, logins = %d: a successful login is kept", up(t, reg), api.logins)
+	}
+}
+
+// The refresh at start and parallel scrapes share one fetch, and every scrape
+// gets all metrics.
+func TestParallelScrapesShareOneFetch(t *testing.T) {
+	api := testDataAPI(t, "testdata/0_ANng_data.json")
+	c, reg := newCollector(t, api, Options{DeviceNames: map[string]string{"0": "Boiler"}})
+
+	counts := make(chan int, 20)
+	var wg sync.WaitGroup
+	wg.Go(func() { c.Refresh(t.Context()) })
+	for range cap(counts) {
+		wg.Go(func() {
+			families, err := reg.Gather()
+			if err != nil {
+				t.Error(err)
+			}
+			series := 0
+			for _, f := range families {
+				series += len(f.GetMetric())
+			}
+			counts <- series
+		})
+	}
+	wg.Wait()
+	close(counts)
+
+	want := 0
+	for _, f := range gather(t, reg) {
+		want += len(f.GetMetric())
+	}
+	for series := range counts {
+		if series != want {
+			t.Errorf("a parallel scrape got %d series, a later one %d", series, want)
+		}
+	}
+	if api.logins != 1 || len(api.calls) != 1 || api.calls["1/"+api.devices[0].GatewaySerial] != 1 {
+		t.Errorf("logins = %d, calls = %v, want one of each", api.logins, api.calls)
 	}
 }
 
