@@ -245,6 +245,31 @@ func TestNewLoginWhenTheStoredTokenCannotBeUsed(t *testing.T) {
 	}
 }
 
+func TestRestoredTokenFileIsRestrictedToTheOwner(t *testing.T) {
+	fake, srv := newFakeViessmann(t)
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	writeToken(t, tokenFile, "stored", time.Now().Add(time.Hour))
+	if err := os.Chmod(tokenFile, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fake.valid["stored"] = true
+
+	if _, err := newClient(t, srv, tokenFile).Devices(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	info, err := os.Stat(tokenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("token file mode = %v, want 0600", info.Mode().Perm())
+	}
+	if fake.logins != 0 {
+		t.Errorf("logins = %d, want the stored token to be used", fake.logins)
+	}
+}
+
 func TestLoginErrors(t *testing.T) {
 	tests := map[int]error{
 		http.StatusUnauthorized: ErrUnknownClientID,
@@ -272,6 +297,19 @@ func TestLoginServerErrorIsNotReportedAsInvalidCredentials(t *testing.T) {
 
 	if err == nil || errors.Is(err, ErrInvalidCredentials) || !strings.Contains(err.Error(), "503") {
 		t.Errorf("Devices() error = %v, want an HTTP 503 error", err)
+	}
+}
+
+// The login URL carries the client ID, which the log shows only in part.
+func TestUnreachableLoginServerErrorHasNoClientID(t *testing.T) {
+	_, srv := newFakeViessmann(t)
+	client := newClient(t, srv, filepath.Join(t.TempDir(), "token"))
+	srv.Close()
+
+	_, err := client.Devices(t.Context())
+
+	if err == nil || strings.Contains(err.Error(), "client") {
+		t.Errorf("Devices() error = %v, want one without the client ID", err)
 	}
 }
 
@@ -313,6 +351,8 @@ func TestAPIErrors(t *testing.T) {
 		"error answer without data": {"999", "", "404 DEVICE_NOT_FOUND"},
 		"answer without data":       {"123", `{"statusCode":429,"errorType":"RATE_LIMIT_EXCEEDED","message":"limit"}`, "429 limit (RATE_LIMIT_EXCEEDED)"},
 		"not JSON":                  {"123", `<html>Bad Gateway</html>`, "decoding"},
+		"server error with data":    {"123", `{"statusCode":503,"message":"unavailable","data":null}`, "503 unavailable"},
+		"null data":                 {"123", `{"data":null}`, "no data"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

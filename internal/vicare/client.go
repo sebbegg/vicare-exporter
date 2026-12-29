@@ -259,8 +259,12 @@ func (c *Client) get(ctx context.Context, path string, retry bool) (json.RawMess
 		return nil, fmt.Errorf("decoding %s (HTTP %d): %w", path, resp.StatusCode, decodeErr)
 	}
 	answer.HTTPStatus = resp.StatusCode
-	if answer.Data == nil {
+	// the API also reports errors in the body, e.g. statusCode 503 with HTTP 200
+	if resp.StatusCode < 200 || resp.StatusCode > 299 || answer.StatusCode >= 400 || answer.Data == nil {
 		return nil, &answer.APIError
+	}
+	if string(answer.Data) == "null" {
+		return nil, fmt.Errorf("%s: the answer has no data", path)
 	}
 	return answer.Data, nil
 }
@@ -317,6 +321,10 @@ func (c *Client) restoreToken() *token {
 		c.logger.Warn("Could not restore the token, logging in", "file", c.opts.TokenFile)
 		return nil
 	}
+	// the file holds a token with access to the account
+	if err := os.Chmod(c.opts.TokenFile, 0o600); err != nil {
+		c.logger.Warn("Could not restrict the token file to its owner", "file", c.opts.TokenFile, "err", err)
+	}
 	c.logger.Info("Token restored from file", "file", c.opts.TokenFile)
 	return &tok
 }
@@ -369,7 +377,11 @@ func (c *Client) login(ctx context.Context) (*token, error) {
 	noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	resp, err := noRedirect.Do(req)
 	if err != nil {
-		return nil, err
+		// without the URL: its query holds the client ID
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			err = urlErr.Err
+		}
+		return nil, fmt.Errorf("authorizing: %w", err)
 	}
 	body, err := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()

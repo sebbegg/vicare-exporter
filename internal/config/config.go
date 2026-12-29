@@ -45,7 +45,11 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		ClientID:  get("VICARE_CLIENT_ID", ""),
 		Username:  get("VICARE_USERNAME", ""),
 		Password:  get("VICARE_PASSWORD", ""),
-		TokenFile: get("VICARE_TOKEN_FILE", ".vicare_token"),
+		TokenFile: ".vicare_token",
+	}
+	// set but empty keeps the token only in memory
+	if tokenFile, ok := lookup("VICARE_TOKEN_FILE"); ok {
+		cfg.TokenFile = strings.TrimSpace(tokenFile)
 	}
 	if _, ok := lookup("VICARE_METRIC_PREFIX"); ok {
 		cfg.Warnings = append(cfg.Warnings,

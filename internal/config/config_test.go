@@ -122,6 +122,20 @@ func TestMetricPrefixVariableOnlyWarns(t *testing.T) {
 	}
 }
 
+func TestEmptyTokenFileKeepsTheTokenInMemory(t *testing.T) {
+	env := required()
+	env["VICARE_TOKEN_FILE"] = ""
+
+	cfg, err := Load(lookup(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.TokenFile != "" {
+		t.Errorf("TokenFile = %q, want none", cfg.TokenFile)
+	}
+}
+
 func TestEmptyIgnoreListExportsTheGateway(t *testing.T) {
 	env := required()
 	env["VICARE_IGNORE_DEVICE_IDS"] = ""
