@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -335,18 +336,33 @@ func (c *Client) storeToken(tok *token) {
 	}
 	data, err := json.Marshal(tok)
 	if err == nil {
-		err = os.WriteFile(c.opts.TokenFile, data, 0o600)
-	}
-	if err == nil {
-		// WriteFile keeps the mode of an existing file
-		err = os.Chmod(c.opts.TokenFile, 0o600)
+		err = replaceFile(c.opts.TokenFile, data)
 	}
 	if err != nil {
 		// the token still works, it just isn't reused after a restart
-		c.logger.Warn("Could not store the token", "file", c.opts.TokenFile, "err", err)
+		c.logger.Warn("Could not store the token, keeping it in memory", "file", c.opts.TokenFile, "err", err)
 		return
 	}
 	c.logger.Info("Token stored", "file", c.opts.TokenFile)
+}
+
+// replaceFile writes data to a new file readable only by its owner and renames it
+// over path, so the token never lands in an existing file others may read. It
+// fails where path can't be replaced, e.g. a bind-mounted file.
+func replaceFile(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }() // fails after the rename, which is fine
+	_, err = tmp.Write(data)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // login runs the OAuth authorization code flow with PKCE, authenticating with

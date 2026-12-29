@@ -109,9 +109,10 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 // parseLevel accepts the Python log level names the exporter used before.
 func parseLevel(value string) (slog.Level, error) {
 	switch strings.ToUpper(strings.TrimSpace(value)) {
-	case "DEBUG", "NOTSET":
+	case "DEBUG":
 		return slog.LevelDebug, nil
-	case "INFO":
+	// NOTSET: the Python logger inherited INFO from the root logger
+	case "INFO", "NOTSET":
 		return slog.LevelInfo, nil
 	case "WARNING", "WARN":
 		return slog.LevelWarn, nil

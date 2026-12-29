@@ -158,7 +158,8 @@ func TestLogLevels(t *testing.T) {
 		"WARN":     slog.LevelWarn,
 		"ERROR":    slog.LevelError,
 		"CRITICAL": slog.LevelError,
-		"NOTSET":   slog.LevelDebug,
+		// the Python logger inherited INFO from the root logger
+		"NOTSET": slog.LevelInfo,
 	}
 	for value, want := range tests {
 		t.Run(value, func(t *testing.T) {

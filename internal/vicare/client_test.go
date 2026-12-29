@@ -270,6 +270,39 @@ func TestRestoredTokenFileIsRestrictedToTheOwner(t *testing.T) {
 	}
 }
 
+// A new token never lands in an existing file others may read: the file is replaced.
+func TestNewTokenReplacesAnExposedTokenFile(t *testing.T) {
+	_, srv := newFakeViessmann(t)
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(tokenFile, []byte("not a token"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := os.Open(tokenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = reader.Close() })
+
+	if _, err := newClient(t, srv, tokenFile).Devices(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	seen, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(seen), "token-1") {
+		t.Errorf("a reader of the old file sees the new token: %s", seen)
+	}
+	info, err := os.Stat(tokenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("token file mode = %v, want 0600", info.Mode().Perm())
+	}
+}
+
 func TestLoginErrors(t *testing.T) {
 	tests := map[int]error{
 		http.StatusUnauthorized: ErrUnknownClientID,
