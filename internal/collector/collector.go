@@ -65,7 +65,8 @@ type Collector struct {
 	devices   []vicare.Device
 	fetched   bool
 	lastFetch time.Time
-	result    result
+	// the metrics of the last fetch, built once and sent on every scrape until the next
+	metrics []prometheus.Metric
 }
 
 // result is what one fetch returned.
@@ -104,23 +105,34 @@ func (c *Collector) Describe(chan<- *prometheus.Desc) {}
 // poll interval, and sends them as metrics.
 func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	// promhttp passes no context: the client's timeouts bound the fetch
-	r := c.refresh(context.Background())
+	for _, m := range c.refresh(context.Background()) {
+		ch <- m
+	}
+}
 
-	ch <- prometheus.MustNewConstMetric(upDesc, prometheus.GaugeValue, boolValue(r.up))
+// buildMetrics turns the result of a fetch into metrics.
+func (c *Collector) buildMetrics(r result) []prometheus.Metric {
+	metrics := []prometheus.Metric{prometheus.MustNewConstMetric(upDesc, prometheus.GaugeValue, boolValue(r.up))}
+	add := func(name, help string, labels map[string]string, value float64) {
+		if m, ok := c.constMetric(name, help, labels, value); ok {
+			metrics = append(metrics, m)
+		}
+	}
 	for _, s := range r.devices {
 		labels := c.deviceLabels(s.device.InstallationID, s.device.GatewaySerial, s.device.ID)
-		c.send(ch, "vicare_device_up", deviceUpHelp, labels, boolValue(s.up))
+		add("vicare_device_up", deviceUpHelp, labels, boolValue(s.up))
 	}
 	for _, installation := range r.features {
 		for _, f := range installation.features {
 			for _, m := range c.featureMetrics(installation.installationID, f) {
-				c.send(ch, m.name, m.help, m.labels, m.value)
+				add(m.name, m.help, m.labels, m.value)
 			}
 		}
 	}
+	return metrics
 }
 
-func (c *Collector) send(ch chan<- prometheus.Metric, name, help string, labels map[string]string, value float64) {
+func (c *Collector) constMetric(name, help string, labels map[string]string, value float64) (prometheus.Metric, bool) {
 	names := make([]string, 0, len(labels))
 	for name := range labels {
 		names = append(names, name)
@@ -133,9 +145,9 @@ func (c *Collector) send(ch chan<- prometheus.Metric, name, help string, labels 
 	metric, err := prometheus.NewConstMetric(prometheus.NewDesc(name, help, names, nil), prometheus.GaugeValue, value, values...)
 	if err != nil {
 		c.logger.Debug("Skipping metric", "name", name, "err", err)
-		return
+		return nil, false
 	}
-	ch <- metric
+	return metric, true
 }
 
 // Refresh fetches the features unless the last fetch is more recent than the
@@ -144,15 +156,15 @@ func (c *Collector) Refresh(ctx context.Context) {
 	c.refresh(ctx)
 }
 
-// refresh is Refresh, returning the result of the last fetch.
-func (c *Collector) refresh(ctx context.Context) result {
+// refresh is Refresh, returning the metrics of the last fetch.
+func (c *Collector) refresh(ctx context.Context) []prometheus.Metric {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	now := c.opts.Now()
 	if c.fetched && now.Sub(c.lastFetch) <= c.opts.PollInterval {
 		c.logger.Debug("Serving metrics cached at " + c.lastFetch.Format(time.DateTime))
-		return c.result
+		return c.metrics
 	}
 
 	c.logger.Info("Fetching metrics")
@@ -171,8 +183,8 @@ func (c *Collector) refresh(ctx context.Context) result {
 		// log in again on the next attempt, e.g. after a revoked token
 		c.devices = nil
 	}
-	c.result = r
-	return r
+	c.metrics = c.buildMetrics(r)
+	return c.metrics
 }
 
 func (c *Collector) fetch(ctx context.Context) (result, error) {
