@@ -49,7 +49,7 @@ func run() error {
 		logger.Warn(warning)
 	}
 	for _, line := range invalidLines {
-		logger.Warn("Skipped a statement in the .env file it couldn't parse", "file", dotenv, "line", line)
+		logger.Warn("Skipped a line in the .env file it couldn't parse", "file", dotenv, "line", line)
 	}
 
 	client := vicare.NewClient(vicare.Options{

@@ -88,3 +88,5 @@ The `VICARE_*` variables, labels and values stay the same. What changes:
 - The runtime metrics are `go_*` instead of `python_*`; the `process_*` metrics stay.
 - Values are written without a trailing `.0` (`21` instead of `21.0`), which Prometheus reads the same.
 - The log lines use the `key=value` format of Go's `log/slog`.
+- A `.env` file read by the exporter itself (not Docker's `--env-file`) takes one `KEY=value` per line:
+  `${NAME}` references aren't expanded anymore, and quoted values can't span several lines.

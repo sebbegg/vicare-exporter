@@ -1,7 +1,9 @@
 # Configuration
 
 The exporter is configured with environment variables. It also reads a `.env` file from the working
-directory or one of its parents. With Docker, pass the file with `--env-file .env` and write the values
+directory or one of its parents: one `KEY=value` per line, with an optional `export` prefix, `#` comments and
+values in single or double quotes. `${NAME}` isn't expanded, so a `$` in a password stays. Variables already
+set in the environment win. With Docker, pass the file with `--env-file .env` and write the values
 without quotes: `--env-file` passes quotes on as part of the value. Mounting it to `/data/.env` works too,
 but the file must be readable by the container user `nobody` (UID 65534).
 
