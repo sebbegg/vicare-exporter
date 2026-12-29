@@ -1,2 +1,8 @@
-venv
-.venv
+.git
+.github
+.worktrees
+.env
+.vicare_token
+dashboards
+docs
+example

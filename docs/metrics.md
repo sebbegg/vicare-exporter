@@ -19,6 +19,9 @@ property becomes one gauge:
 
 With `VICARE_METRIC_PREFIX=true`, every feature metric starts with `vicare_` too, see [Prefix](#prefix).
 
+A unit with a `/`, such as `liter/hour`, stays in the name for scrapers that accept UTF-8 metric names, such as
+Prometheus 3 (`{"heating_..._value_liter/hour"}`), and becomes `_liter_hour` for older ones.
+
 The gateway's own features carry no device ID in the API; they get `device_id="gateway"` (up to v0.6.0:
 `"none"`). They are only exported when `gateway` is removed from `VICARE_IGNORE_DEVICE_IDS`.
 
@@ -34,19 +37,19 @@ Values:
 
 ## Example
 
-Excerpt from the output for the boiler in [`tests/data/0_ANng_data.json`](../tests/data/0_ANng_data.json):
+Excerpt from the output for the boiler in [`internal/collector/testdata/0_ANng_data.json`](../internal/collector/testdata/0_ANng_data.json):
 
 ```text
 heating_sensors_temperature_outside_value_celsius{device_id="0",gateway_id="123456789",installation_id="1"} 11.1
-heating_dhw_temperature_main_value_celsius{device_id="0",gateway_id="123456789",installation_id="1"} 55.0
-heating_burners_modulation_value_percent{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 0.0
-heating_burners_statistics_hours_hour{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 8147.0
-heating_burners_statistics_starts{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 42281.0
+heating_dhw_temperature_main_value_celsius{device_id="0",gateway_id="123456789",installation_id="1"} 55
+heating_burners_modulation_value_percent{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 0
+heating_burners_statistics_hours_hour{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 8147
+heating_burners_statistics_starts{burners_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 42281
 heating_circuits_heating_curve_slope{circuits_id="0",device_id="0",gateway_id="123456789",installation_id="1"} 0.8
-heating_circuits_operating_programs_active_value{circuits_id="0",device_id="0",gateway_id="123456789",installation_id="1",value="normal"} 1.0
-heating_sensors_temperature_outside_status{device_id="0",gateway_id="123456789",installation_id="1",value="connected"} 1.0
-heating_gas_consumption_heating_day_kWh{device_id="0",gateway_id="123456789",installation_id="1"} 7.0
-heating_gas_consumption_heating_year_kWh{device_id="0",gateway_id="123456789",installation_id="1"} 2389.0
+heating_circuits_operating_programs_active_value{circuits_id="0",device_id="0",gateway_id="123456789",installation_id="1",value="normal"} 1
+heating_sensors_temperature_outside_status{device_id="0",gateway_id="123456789",installation_id="1",value="connected"} 1
+heating_gas_consumption_heating_day_kWh{device_id="0",gateway_id="123456789",installation_id="1"} 7
+heating_gas_consumption_heating_year_kWh{device_id="0",gateway_id="123456789",installation_id="1"} 2389
 ```
 
 This file alone gives 81 samples. Radiator thermostats and room controls add their own, e.g.

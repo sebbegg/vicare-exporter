@@ -1,7 +1,8 @@
 # ViCare Prometheus Exporter
 
 vicare-exporter exports the features of your Viessmann appliances as Prometheus metrics, e.g. for your own
-Grafana dashboards. It talks to the Viessmann API through [PyViCare](https://github.com/openviess/PyViCare).
+Grafana dashboards. It is a single Go binary that talks to the Viessmann API directly, logging in the same way as
+[PyViCare](https://github.com/openviess/PyViCare).
 
 ## Quick start
 
@@ -25,7 +26,7 @@ Grafana dashboards. It talks to the Viessmann API through [PyViCare](https://git
    the ViCare API worked.
 
 Use the email and password you log in to the **developer portal** with. These can differ from your ViCare app
-login. If `vicare_up` is `0` and the log shows `Fetching metrics failed: PyViCareInvalidCredentialsError`, see
+login. If `vicare_up` is `0` and the log shows `Fetching metrics failed` with `invalid credentials`, see
 [troubleshooting](docs/viessmann-portal.md#troubleshooting).
 
 ## Kubernetes
@@ -64,10 +65,24 @@ Publishing the draft creates the `v*` tag, and the `release` workflow then build
 
 ## Development
 
-The project uses [uv](https://docs.astral.sh/uv/):
+The exporter is written in Go:
 
 ```sh
-uv sync
-uv run pre-commit run --all-files
-uv run pytest
+go test ./...
+golangci-lint run
+go run ./cmd
 ```
+
+`go run ./cmd/get-test-data` fetches the features of your devices with the same configuration and writes them,
+anonymized, to `internal/collector/testdata`, e.g. to add a device type to the tests.
+
+## Upgrading from the Python version
+
+Earlier releases were written in Python. The Go version is a drop-in replacement: the `VICARE_*` variables,
+metric names, labels and values stay the same. What changes:
+
+- The token file is stored as JSON. The Python version's token file can't be read: the exporter logs in once
+  and replaces it.
+- The runtime metrics are `go_*` instead of `python_*`; the `process_*` metrics stay.
+- Values are written without a trailing `.0` (`21` instead of `21.0`), which Prometheus reads the same.
+- The log lines use the `key=value` format of Go's `log/slog`.

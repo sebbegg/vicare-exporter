@@ -23,13 +23,13 @@ result of a login can change from one attempt to the next.
 
 ## Troubleshooting
 
-A failed login doesn't stop the exporter: it logs `Fetching metrics failed: <error>`, reports `vicare_up 0` and
+A failed login doesn't stop the exporter: it logs `msg="Fetching metrics failed" err="<error>"`, reports `vicare_up 0` and
 tries again after `VICARE_POLL_INTERVAL`. The error names the cause:
 
 | Symptom                                                                    | Cause                                                                                                                         |
 |----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| `PyViCareInvalidConfigurationError`                                        | The client ID is unknown.                                                                                                     |
-| `PyViCareInvalidCredentialsError`                                          | One of: the password isn't the developer portal one, `vicare://oauth-callback/everest` is not a redirect URI of the client, or reCAPTCHA is enabled. |
+| `unknown client ID`                                                        | The client ID is unknown.                                                                                                     |
+| `invalid credentials`                                                      | One of: the password isn't the developer portal one, `vicare://oauth-callback/everest` is not a redirect URI of the client, or reCAPTCHA is enabled. |
 
 The most common cause is the password: the ViCare app login doesn't necessarily work here, the developer portal
 login does.

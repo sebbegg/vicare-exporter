@@ -1,7 +1,5 @@
-venv
 .vscode
-__pycache__
 .vicare_token
 .env
 test-results.xml
-.venv
+/vicare-exporter

@@ -17,7 +17,7 @@ but the file must be readable by the container user `nobody` (UID 65534).
 | `VICARE_DEVICE_NAMES`      | (none)          | Names for devices as `ID=Name,ID=Name`, added as `device_name` label (see [Names](#names))   |
 | `VICARE_ROOM_NAMES`        | (none)          | Names for rooms as `ID=Name,ID=Name`, added as `room_name` label (see [Names](#names))       |
 | `VICARE_METRIC_PREFIX`     | `false`         | `true` prefixes all feature metrics with `vicare_` (see [Prefix](metrics.md#prefix))             |
-| `VICARE_LOGLEVEL`          | `INFO`          | Log level of the exporter (`DEBUG`, `INFO`, ...). PyViCare's own logs stay at `INFO`.          |
+| `VICARE_LOGLEVEL`          | `INFO`          | Log level of the exporter: `DEBUG`, `INFO`, `WARNING` or `ERROR`. `DEBUG` logs the API answers. |
 
 Example `.env`:
 
@@ -63,8 +63,10 @@ To find out which ID is which:
 ## Token file
 
 At start, the exporter reuses the token from `VICARE_TOKEN_FILE` if the file exists. Otherwise it logs in with
-username and password and stores the new token there. When the token expires, it logs in again on its own. The
-file holds a token with access to your account: don't share or commit it.
+username and password and stores the new token there, as JSON readable only by its owner. When the token
+expires or the API rejects it, the exporter logs in again on its own. A token file it can't read, such as the one
+of the Python version, is replaced by a new login. The file holds a token with access to your account: don't share
+or commit it.
 
 **Changing `VICARE_USERNAME`, `VICARE_PASSWORD` or `VICARE_CLIENT_ID` doesn't replace an existing token.**
 Delete the token file and restart, otherwise the exporter keeps using the previous account or client.
