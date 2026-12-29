@@ -57,10 +57,6 @@ vuln: ## Report known vulnerabilities in code paths the exporter calls (govulnch
 tidy: ## Tidy go.mod and go.sum
 	go mod tidy
 
-.PHONY: test-data
-test-data: ## Fetch your devices' features into internal/collector/testdata (needs the VICARE_* login)
-	go run ./cmd/get-test-data
-
 .PHONY: check
 check: ## Full pre-PR check: vet, tests and lint
 	@echo "==> [1/3] go vet"

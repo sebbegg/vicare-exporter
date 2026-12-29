@@ -155,8 +155,8 @@ func gatewayLabels(deviceID string) map[string]string {
 	return map[string]string{"installation_id": "123", "gateway_id": "serial", "device_id": deviceID}
 }
 
-// testDataAPI serves a test data file, as written by the Python exporter's
-// get_test_data.py: features per installation ID.
+// testDataAPI serves a test data file: the anonymized features of real devices
+// per installation ID.
 func testDataAPI(t *testing.T, path string) *fakeAPI {
 	t.Helper()
 	raw, err := os.ReadFile(path)

@@ -148,7 +148,7 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 			} `json:"devices"`
 		} `json:"gateways"`
 	}
-	if err := c.Get(ctx, "/equipment/installations?includeGateways=true", &installations); err != nil {
+	if err := c.getJSON(ctx, "/equipment/installations?includeGateways=true", &installations); err != nil {
 		return nil, fmt.Errorf("listing installations: %w", err)
 	}
 
@@ -174,16 +174,12 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 	return devices, nil
 }
 
-// GatewayFeaturesPath is the API path that returns the features of all devices of a gateway.
-func GatewayFeaturesPath(installationID, gatewaySerial string) string {
-	return fmt.Sprintf("/features/installations/%s/gateways/%s/features?includeDevicesFeatures=true",
-		url.PathEscape(installationID), url.PathEscape(gatewaySerial))
-}
-
 // GatewayFeatures returns the features of all devices of a gateway with one API call.
 func (c *Client) GatewayFeatures(ctx context.Context, installationID, gatewaySerial string) ([]Feature, error) {
 	var features []Feature
-	if err := c.Get(ctx, GatewayFeaturesPath(installationID, gatewaySerial), &features); err != nil {
+	path := fmt.Sprintf("/features/installations/%s/gateways/%s/features?includeDevicesFeatures=true",
+		url.PathEscape(installationID), url.PathEscape(gatewaySerial))
+	if err := c.getJSON(ctx, path, &features); err != nil {
 		return nil, err
 	}
 	return features, nil
@@ -210,8 +206,8 @@ func (e *APIError) Error() string {
 	return msg
 }
 
-// Get calls the API path and decodes the data property of the answer into out.
-func (c *Client) Get(ctx context.Context, path string, out any) error {
+// getJSON calls the API path and decodes the data property of the answer into out.
+func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 

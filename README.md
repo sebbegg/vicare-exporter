@@ -72,9 +72,7 @@ make run
 make image
 ```
 
-`make check` runs `go vet`, the tests and golangci-lint, as CI does. `make test-data` fetches the features of your
-devices with the same configuration and writes them, anonymized, to `internal/collector/testdata`, e.g. to add a
-device type to the tests.
+`make check` runs `go vet`, the tests and golangci-lint, as CI does.
 
 ## Upgrading from the Python version
 
