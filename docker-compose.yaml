@@ -6,7 +6,7 @@ services:
       - "9090:9090"
     volumes:
       - prometheus-data:/prometheus/data
-      - ./example/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./docs/example/prometheus.yml:/etc/prometheus/prometheus.yml
   grafana:
     restart: always
     image: grafana/grafana-oss:latest
