@@ -1,21 +1,36 @@
-FROM python:3.13-alpine
+# a stage of its own, so Dependabot keeps the uv version up to date
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+
+FROM python:3.15-alpine AS build
+
+COPY --from=uv /uv /bin/uv
+
+# use the image's Python, the runtime stage has the same one
+ENV UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=0
+
+WORKDIR /app
+COPY uv.lock pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
 
 
-ENV PIP_NO_CACHE_DIR=1
-ENV PIP_DISABLE_PIP_VERSION_CHECK=1
-ENV PATH="/root/.local/bin:${PATH}"
+FROM python:3.15-alpine
 
-COPY poetry.lock .
-COPY pyproject.toml .
+ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONPATH=/app
 
-ADD https://install.python-poetry.org get-poetry.py
+# the virtualenv isn't relocatable: keep its path from the build stage
+COPY --from=build /app/.venv /app/.venv
+COPY vicare_exporter /app/vicare_exporter
 
-RUN python get-poetry.py --yes && \
-    poetry config virtualenvs.create false && \
-    poetry install --no-root --without=dev && \
-    pip uninstall -y pip && \
-    python get-poetry.py --uninstall
+# /data holds the token files: mount a volume there to keep them
+RUN pip uninstall -y pip && \
+    mkdir /data && \
+    chown nobody:nobody /data
 
-COPY vicare_exporter ./vicare_exporter
+WORKDIR /data
+# nobody:nobody, numeric so Kubernetes runAsNonRoot can verify it
+USER 65534:65534
 
 CMD [ "python", "-m", "vicare_exporter" ]

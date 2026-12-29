@@ -39,7 +39,7 @@ if __name__ == "__main__":
         token_file=".vicare_token",
     )
     collector = ViCareCollector(vicare=vicare, ignore_devices=[])
-    collector._fetch_features()
+    collector.fetch_features()
 
     test_data_folder = Path(__file__).parent / "data"
     test_data_folder.mkdir(parents=True, exist_ok=True)
