@@ -1,8 +1,7 @@
 # ViCare Prometheus Exporter
 
 vicare-exporter exports the features of your Viessmann appliances as Prometheus metrics, e.g. for your own
-Grafana dashboards. It is a single Go binary that talks to the Viessmann API directly, logging in the same way as
-[PyViCare](https://github.com/openviess/PyViCare).
+Grafana dashboards. It is a single Go binary that talks to the Viessmann API directly.
 
 ## Quick start
 
