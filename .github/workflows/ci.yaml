@@ -17,20 +17,18 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.2
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          python-version: "3.15"
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
+          go-version-file: go.mod
 
       - name: Lint
-        run: uv run pre-commit run --all-files --show-diff-on-failure
+        uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16.0
 
       - name: Test
-        run: uv run pytest
+        run: go tool gotestsum --junitfile test-results.xml -- -race ./...
 
       - name: Publish Test Results
         uses: EnricoMi/publish-unit-test-result-action@v2

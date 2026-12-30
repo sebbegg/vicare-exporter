@@ -1,7 +1,9 @@
 # ViCare Prometheus Exporter
 
 vicare-exporter exports the features of your Viessmann appliances as Prometheus metrics, e.g. for your own
-Grafana dashboards. It talks to the Viessmann API through [PyViCare](https://github.com/openviess/PyViCare).
+Grafana dashboards. It is a reimplementation in Go of the Python exporter
+[sebbegg/vicare-exporter](https://github.com/sebbegg/vicare-exporter): a single binary that talks to the Viessmann
+API directly.
 
 ## Quick start
 
@@ -25,7 +27,7 @@ Grafana dashboards. It talks to the Viessmann API through [PyViCare](https://git
    the ViCare API worked.
 
 Use the email and password you log in to the **developer portal** with. These can differ from your ViCare app
-login. If `vicare_up` is `0` and the log shows `Fetching metrics failed: PyViCareInvalidCredentialsError`, see
+login. If `vicare_up` is `0` and the log shows `Fetching metrics failed` with `invalid credentials`, see
 [troubleshooting](docs/viessmann-portal.md#troubleshooting).
 
 ## Kubernetes
@@ -64,10 +66,27 @@ Publishing the draft creates the `v*` tag, and the `release` workflow then build
 
 ## Development
 
-The project uses [uv](https://docs.astral.sh/uv/):
+The exporter is written in Go. `make help` lists the tasks:
 
 ```sh
-uv sync
-uv run pre-commit run --all-files
-uv run pytest
+make check
+make run
+make image
 ```
+
+`make check` runs `go vet`, the tests and golangci-lint, as CI does.
+
+## Upgrading from the Python version
+
+Earlier releases were the Python exporter of [sebbegg/vicare-exporter](https://github.com/sebbegg/vicare-exporter).
+The `VICARE_*` variables, labels and values stay the same. What changes:
+
+- **All metrics start with `vicare_`**, as with `VICARE_METRIC_PREFIX=true` before. The prefix isn't configurable
+  anymore: if you used the metrics without it, update your queries and alerts, see [Prefix](docs/metrics.md#prefix).
+- The token file is stored as JSON. The Python version's token file can't be read: the exporter logs in once
+  and replaces it.
+- The runtime metrics are `go_*` instead of `python_*`; the `process_*` metrics stay.
+- Values are written without a trailing `.0` (`21` instead of `21.0`), which Prometheus reads the same.
+- The log lines use the `key=value` format of Go's `log/slog`.
+- A `.env` file read by the exporter itself (not Docker's `--env-file`) takes one `KEY=value` per line:
+  `${NAME}` references aren't expanded anymore, and quoted values can't span several lines.

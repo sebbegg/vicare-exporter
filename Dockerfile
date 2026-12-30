@@ -1,36 +1,30 @@
-# a stage of its own, so Dependabot keeps the uv version up to date
-FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+# build natively and cross-compile, instead of building under QEMU emulation
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 
-FROM python:3.15-alpine AS build
+ARG TARGETOS TARGETARCH
 
-COPY --from=uv /uv /bin/uv
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 
-# use the image's Python, the runtime stage has the same one
-ENV UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0
-
-WORKDIR /app
-COPY uv.lock pyproject.toml ./
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+COPY . .
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w" -o /vicare-exporter ./cmd && \
+    mkdir /data
 
 
-FROM python:3.15-alpine
+FROM scratch
 
-ENV PATH="/app/.venv/bin:${PATH}" \
-    PYTHONPATH=/app
-
-# the virtualenv isn't relocatable: keep its path from the build stage
-COPY --from=build /app/.venv /app/.venv
-COPY vicare_exporter /app/vicare_exporter
-
-# /data holds the token files: mount a volume there to keep them
-RUN pip uninstall -y pip && \
-    mkdir /data && \
-    chown nobody:nobody /data
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /vicare-exporter /vicare-exporter
+# /data holds the token file: mount a volume there to keep it
+COPY --from=build --chown=65534:65534 /data /data
 
 WORKDIR /data
 # nobody:nobody, numeric so Kubernetes runAsNonRoot can verify it
 USER 65534:65534
 
-CMD [ "python", "-m", "vicare_exporter" ]
+ENTRYPOINT [ "/vicare-exporter" ]
