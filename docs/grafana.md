@@ -12,6 +12,7 @@ Grafana 11 or newer and a Prometheus data source that scrapes the exporter.
 | Energy                           | gas and power consumption of the day, gas this week, month and year                 |
 | Target temperatures (collapsed)  | room and thermostat targets, difference to the normal target                        |
 | Windows and devices (collapsed)  | window state, Zigbee link quality, device status over time                          |
+| Thermostats                      | battery level per device, valve position per thermostat                             |
 
 The heating curve panel calculates the supply temperature with the formula commonly used for Viessmann controllers:
 `supply = setpoint + shift - slope * d * (1.4347 + 0.021 * d + 247.9e-6 * d²)` with `d = outside - setpoint`, where
