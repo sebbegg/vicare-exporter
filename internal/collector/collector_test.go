@@ -272,6 +272,24 @@ func TestFeatureValues(t *testing.T) {
 	}
 }
 
+func TestThermostatBatteryAndValvePosition(t *testing.T) {
+	api := &fakeAPI{
+		devices: devices("123", "serial", "zigbee-1"),
+		features: map[string]func() ([]vicare.Feature, error){"123/serial": answer(
+			feature("device.power.battery", "zigbee-1", map[string]vicare.Property{
+				"level": {Value: 93.0, Unit: "percent"},
+			}),
+			feature("trv.valve.position", "zigbee-1", map[string]vicare.Property{
+				"position": {Value: 11.0, Unit: "percent"},
+			}),
+		)},
+	}
+	_, reg := newCollector(t, api, Options{})
+
+	wantSample(t, reg, "vicare_device_power_battery_level_percent", gatewayLabels("zigbee-1"), 93)
+	wantSample(t, reg, "vicare_trv_valve_position_position_percent", gatewayLabels("zigbee-1"), 11)
+}
+
 func TestDevicesWithTheSameFeatureShareOneMetricFamily(t *testing.T) {
 	trv := func(id string, temperature float64) vicare.Feature {
 		return feature("trv.temperature", id, value(temperature, "celsius"))

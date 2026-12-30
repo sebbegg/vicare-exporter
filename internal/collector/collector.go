@@ -22,7 +22,7 @@ var units = map[string]string{"kilowattHour": "kWh"}
 
 // propertyNames are the feature properties exported as metrics.
 var propertyNames = []string{
-	"active", "currentDay", "day", "week", "month", "year", "hours",
+	"active", "currentDay", "day", "week", "month", "year", "hours", "level", "position",
 	"shift", "slope", "starts", "status", "temperature", "value",
 }
 

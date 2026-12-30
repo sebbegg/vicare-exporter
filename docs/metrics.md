@@ -25,8 +25,8 @@ Prometheus 3 (`{"vicare_heating_..._value_liter/hour"}`), and becomes `_liter_ho
 The gateway's own features carry no device ID in the API; they get `device_id="gateway"` (up to v0.6.0:
 `"none"`). They are only exported when `gateway` is removed from `VICARE_IGNORE_DEVICE_IDS`.
 
-Exported properties: `active`, `currentDay`, `day`, `week`, `month`, `year`, `hours`, `shift`, `slope`, `starts`,
-`status`, `temperature` and `value`. Other properties are skipped.
+Exported properties: `active`, `currentDay`, `day`, `week`, `month`, `year`, `hours`, `level`, `position`, `shift`,
+`slope`, `starts`, `status`, `temperature` and `value`. Other properties are skipped.
 
 Values:
 
@@ -53,7 +53,8 @@ vicare_heating_gas_consumption_heating_year_kWh{device_id="0",gateway_id="123456
 ```
 
 This file alone gives 81 samples. Radiator thermostats and room controls add their own, e.g.
-`vicare_trv_temperature_value_celsius` per thermostat.
+`vicare_trv_temperature_value_celsius` and `vicare_trv_valve_position_position_percent` per thermostat and
+`vicare_device_power_battery_level_percent` per battery-powered device.
 
 ## Prefix
 
