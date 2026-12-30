@@ -112,7 +112,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg(vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})",
+          "expr": "avg(max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -177,7 +177,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"})",
+          "expr": "max(max without (instance, pod) (vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -234,7 +234,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(vicare_heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"} or vicare_heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"})",
+          "expr": "max(max without (instance, pod) (vicare_heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"}) or max without (instance, pod) (vicare_heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -295,7 +295,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(vicare_heating_burners_active{installation_id=~\"$installation\"})",
+          "expr": "max(max without (instance, pod) (vicare_heating_burners_active{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -368,7 +368,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(vicare_heating_burners_modulation_value_percent{installation_id=~\"$installation\"})",
+          "expr": "max(max without (instance, pod) (vicare_heating_burners_modulation_value_percent{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -424,7 +424,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(max by (installation_id, gateway_id, device_id, rooms_id) (vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"} or vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"})) or vector(0)",
+          "expr": "sum(max by (installation_id, gateway_id, device_id, rooms_id) (max without (instance, pod) (vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}) or max without (instance, pod) (vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"}))) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
@@ -484,7 +484,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_device_up{installation_id=~\"$installation\"})",
+          "expr": "sum(max without (instance, pod) (vicare_device_up{installation_id=~\"$installation\"}))",
           "legendFormat": "up",
           "refId": "A",
           "instant": true,
@@ -495,7 +495,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count(vicare_device_up{installation_id=~\"$installation\"})",
+          "expr": "count(max without (instance, pod) (vicare_device_up{installation_id=~\"$installation\"}))",
           "legendFormat": "total",
           "refId": "B",
           "instant": true,
@@ -553,7 +553,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "min(vicare_up)",
+          "expr": "min(max without (instance, pod) (vicare_up))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -641,7 +641,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace(vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(max without (instance, pod) (vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}}",
           "refId": "A"
         }
@@ -699,7 +699,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace(vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(max without (instance, pod) (vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
           "legendFormat": "{{room}}",
           "refId": "A",
           "instant": true,
@@ -781,7 +781,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg(vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})",
+          "expr": "avg(max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))",
           "legendFormat": "outside",
           "refId": "A"
         },
@@ -790,7 +790,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "supply circuit {{circuits_id}}",
           "refId": "B"
         },
@@ -799,7 +799,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_boiler_sensors_temperature_main_value_celsius{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_boiler_sensors_temperature_main_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "boiler",
           "refId": "C"
         },
@@ -808,7 +808,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"} or vicare_heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_dhw_sensors_temperature_dhwCylinder_value_celsius{installation_id=~\"$installation\"}) or max without (instance, pod) (vicare_heating_dhw_sensors_temperature_hotWaterStorage_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "hot water",
           "refId": "D"
         }
@@ -866,7 +866,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_burners_modulation_value_percent{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_burners_modulation_value_percent{installation_id=~\"$installation\"})",
           "legendFormat": "burner {{burners_id}}",
           "refId": "A"
         }
@@ -925,7 +925,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(vicare_heating_burners_statistics_starts{installation_id=~\"$installation\"}[1h])",
+          "expr": "increase((max without (instance, pod) (vicare_heating_burners_statistics_starts{installation_id=~\"$installation\"}))[1h:])",
           "legendFormat": "burner {{burners_id}}",
           "refId": "A"
         }
@@ -983,7 +983,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) > 0",
           "legendFormat": "program: {{value}} (circuit {{circuits_id}})",
           "refId": "A"
         },
@@ -992,7 +992,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (vicare_heating_circuits_operating_modes_active_value{installation_id=~\"$installation\"}) > 0",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id, value) (max without (instance, pod) (vicare_heating_circuits_operating_modes_active_value{installation_id=~\"$installation\"})) > 0",
           "legendFormat": "mode: {{value}} (circuit {{circuits_id}})",
           "refId": "B"
         }
@@ -1070,7 +1070,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"})",
           "legendFormat": "circuit {{circuits_id}}",
           "refId": "A",
           "instant": true,
@@ -1129,7 +1129,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"})",
           "legendFormat": "circuit {{circuits_id}}",
           "refId": "A",
           "instant": true,
@@ -1188,7 +1188,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}))",
           "legendFormat": "circuit {{circuits_id}}",
           "refId": "A",
           "instant": true,
@@ -1247,7 +1247,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"}) * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) * (1.4347 - 0.021 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) + 0.0002479 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) ^ 2)",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) + max by (installation_id, gateway_id, device_id, circuits_id) (max without (instance, pod) (vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"})) + max by (installation_id, gateway_id, device_id, circuits_id) (max without (instance, pod) (vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"})) * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) * (1.4347 - 0.021 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) + 0.0002479 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) ^ 2)",
           "legendFormat": "circuit {{circuits_id}}",
           "refId": "A",
           "instant": true,
@@ -1306,7 +1306,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_circuits_sensors_temperature_supply_value_celsius{installation_id=~\"$installation\"})",
           "legendFormat": "measured supply circuit {{circuits_id}}",
           "refId": "A"
         },
@@ -1315,7 +1315,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"}) + max by (installation_id, gateway_id, device_id, circuits_id) (vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"}) * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) * (1.4347 - 0.021 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) + 0.0002479 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"normal\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"reduced\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"comfort\", \"\", \"\") or label_replace(vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}, \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"}) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})) ^ 2)",
+          "expr": "max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) + max by (installation_id, gateway_id, device_id, circuits_id) (max without (instance, pod) (vicare_heating_circuits_heating_curve_shift{installation_id=~\"$installation\"})) + max by (installation_id, gateway_id, device_id, circuits_id) (max without (instance, pod) (vicare_heating_circuits_heating_curve_slope{installation_id=~\"$installation\"})) * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) * (1.4347 - 0.021 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) + 0.0002479 * (max by (installation_id, gateway_id, device_id, circuits_id) ((label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_normal_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"normal\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_reduced_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"reduced\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_comfort_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"comfort\", \"\", \"\") or label_replace(max without (instance, pod) (vicare_heating_circuits_operating_programs_eco_temperature_celsius{installation_id=~\"$installation\"}), \"value\", \"eco\", \"\", \"\")) * on(installation_id, gateway_id, device_id, circuits_id, value) group_left() max without (instance, pod) (vicare_heating_circuits_operating_programs_active_value{installation_id=~\"$installation\"})) - on(installation_id, gateway_id, device_id) group_left() max by (installation_id, gateway_id, device_id) (max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))) ^ 2)",
           "legendFormat": "heating curve circuit {{circuits_id}}",
           "refId": "B"
         },
@@ -1324,7 +1324,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg(vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"})",
+          "expr": "avg(max without (instance, pod) (vicare_heating_sensors_temperature_outside_value_celsius{installation_id=~\"$installation\"}))",
           "legendFormat": "outside",
           "refId": "C"
         }
@@ -1395,7 +1395,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_gas_consumption_heating_day_kWh{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_gas_consumption_heating_day_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "heating",
           "refId": "A"
         },
@@ -1404,7 +1404,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_gas_consumption_dhw_day_kWh{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_gas_consumption_dhw_day_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "hot water",
           "refId": "B"
         }
@@ -1466,7 +1466,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "vicare_heating_power_consumption_total_day_kWh{installation_id=~\"$installation\"}",
+          "expr": "max without (instance, pod) (vicare_heating_power_consumption_total_day_kWh{installation_id=~\"$installation\"})",
           "legendFormat": "total",
           "refId": "A"
         }
@@ -1524,7 +1524,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_heating_gas_consumption_total_week_kWh{installation_id=~\"$installation\"})",
+          "expr": "sum(max without (instance, pod) (vicare_heating_gas_consumption_total_week_kWh{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1581,7 +1581,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_heating_gas_consumption_total_month_kWh{installation_id=~\"$installation\"})",
+          "expr": "sum(max without (instance, pod) (vicare_heating_gas_consumption_total_month_kWh{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1638,7 +1638,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_heating_gas_consumption_total_year_kWh{installation_id=~\"$installation\"})",
+          "expr": "sum(max without (instance, pod) (vicare_heating_gas_consumption_total_year_kWh{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1695,7 +1695,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(vicare_heating_power_consumption_total_year_kWh{installation_id=~\"$installation\"})",
+          "expr": "sum(max without (instance, pod) (vicare_heating_power_consumption_total_year_kWh{installation_id=~\"$installation\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1763,7 +1763,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace(vicare_rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace(max without (instance, pod) (vicare_rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
               "legendFormat": "{{room}} normal",
               "refId": "A"
             },
@@ -1772,7 +1772,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace(vicare_rooms_temperature_levels_reduced_heating_temperature_celsius{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace(max without (instance, pod) (vicare_rooms_temperature_levels_reduced_heating_temperature_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
               "legendFormat": "{{room}} reduced",
               "refId": "B"
             }
@@ -1830,7 +1830,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace(vicare_trv_temperature_value_celsius{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace(max without (instance, pod) (vicare_trv_temperature_value_celsius{installation_id=~\"$installation\"}), \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
               "legendFormat": "{{device}}",
               "refId": "A"
             }
@@ -1888,7 +1888,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace((vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"} - vicare_rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace((max without (instance, pod) (vicare_rooms_sensors_temperature_value_celsius{installation_id=~\"$installation\"}) - max without (instance, pod) (vicare_rooms_temperature_levels_normal_heating_temperature_celsius{installation_id=~\"$installation\"})), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\")",
               "legendFormat": "{{room}}",
               "refId": "A",
               "instant": true,
@@ -1971,7 +1971,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "max by (installation_id, gateway_id, device_id, rooms_id, room) (label_replace(label_replace(vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace(vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"}, \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
+              "expr": "max by (installation_id, gateway_id, device_id, rooms_id, room) (label_replace(label_replace(max without (instance, pod) (vicare_rooms_sensors_window_openState_value{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\") or label_replace(label_replace(max without (instance, pod) (vicare_rooms_sensors_openWindow_value{installation_id=~\"$installation\"}), \"room\", \"room $1\", \"rooms_id\", \"(.*)\"), \"room\", \"$1\", \"room_name\", \"(.+)\"))",
               "legendFormat": "{{room}}",
               "refId": "A"
             }
@@ -2041,7 +2041,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace(vicare_device_zigbee_parent_rx_value{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace(max without (instance, pod) (vicare_device_zigbee_parent_rx_value{installation_id=~\"$installation\"}), \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
               "legendFormat": "{{device}}",
               "refId": "A",
               "instant": true,
@@ -2109,7 +2109,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(label_replace(vicare_device_up{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+              "expr": "label_replace(label_replace(max without (instance, pod) (vicare_device_up{installation_id=~\"$installation\"}), \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
               "legendFormat": "{{device}}",
               "refId": "A"
             }
@@ -2199,7 +2199,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace(vicare_device_power_battery_level_percent{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(max without (instance, pod) (vicare_device_power_battery_level_percent{installation_id=~\"$installation\"}), \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
           "legendFormat": "{{device}}",
           "refId": "A",
           "instant": true,
@@ -2268,7 +2268,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(label_replace(vicare_trv_valve_position_position_percent{installation_id=~\"$installation\"}, \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
+          "expr": "label_replace(label_replace(max without (instance, pod) (vicare_trv_valve_position_position_percent{installation_id=~\"$installation\"}), \"device\", \"$1\", \"device_id\", \"(.*)\"), \"device\", \"$1\", \"device_name\", \"(.+)\")",
           "legendFormat": "{{device}}",
           "refId": "A"
         }
